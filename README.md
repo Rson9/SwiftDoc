@@ -77,7 +77,6 @@ npx skills add Rson9/SwiftDoc
 | `⌘+` / `⌘-` / `⌘0` | Zoom In / Zoom Out / Fit Window |
 | `⌘F` | Find in PDF / Find & Replace in DOCX |
 | `⌘[` / `⌘]` | Previous / Next Document |
-| `⌥⌘S` | Toggle File Sidebar |
 
 ---
 

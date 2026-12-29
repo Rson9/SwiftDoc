@@ -3,34 +3,11 @@ import AppKit
 import UniformTypeIdentifiers
 import SwiftDocCore
 
-enum SidebarFilter: String, CaseIterable, Identifiable {
-    case all = "all"
-    case image = "image"
-    case pdf = "pdf"
-    case docx = "docx"
-
-    var id: String { rawValue }
-
-    @MainActor
-    var displayName: String {
-        switch self {
-        case .all: return L10n.t("All", "全部")
-        case .image: return L10n.t("Images", "图片")
-        case .pdf: return "PDF"
-        case .docx: return "DOCX"
-        }
-    }
-}
-
 struct ContentView: View {
     @Bindable var store: WorkspaceStore
     @State private var isDropTargeted = false
-    @State private var showLeftSidebar = false
     @State private var showDocumentSwitcher = false
     @State private var switcherSearchText: String = ""
-    @State private var sidebarFilter: SidebarFilter = .all
-    @State private var searchText: String = ""
-    @State private var hoveredRowID: UUID?
 
     private var currentDocumentIndex: Int? {
         guard let id = store.selectedDocumentID else { return nil }
@@ -43,51 +20,29 @@ struct ContentView: View {
         return store.documents.filter { $0.name.localizedCaseInsensitiveContains(q) }
     }
 
-    private var filteredDocuments: [WorkspaceDocument] {
-        store.documents.filter { doc in
-            let matchesFilter: Bool
-            switch sidebarFilter {
-            case .all: matchesFilter = true
-            case .image: matchesFilter = doc.kind == .image
-            case .pdf: matchesFilter = doc.kind == .pdf
-            case .docx: matchesFilter = doc.kind == .docx
-            }
-            let matchesSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || doc.name.localizedCaseInsensitiveContains(searchText)
-            return matchesFilter && matchesSearch
-        }
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             topWindowBar
                 .zIndex(20)
             HairlineDivider()
 
-            HSplitView {
-                if showLeftSidebar {
-                    leftExplorerSidebar
-                        .frame(minWidth: 196, idealWidth: 224, maxWidth: 300)
-                }
-
-                // Center Focused Single-Document Workspace (No multi-tab bar)
-                Group {
-                    if let doc = store.selectedDocument {
-                        switch doc.kind {
-                        case .image:
-                            ImageViewerView(store: store, document: doc)
-                        case .pdf:
-                            PDFViewerView(store: store, document: doc)
-                        case .docx:
-                            DocxEditorView(store: store, document: doc)
-                        }
-                    } else {
-                        emptyEditorView
+            // Focused Single-Document Workspace
+            Group {
+                if let doc = store.selectedDocument {
+                    switch doc.kind {
+                    case .image:
+                        ImageViewerView(store: store, document: doc)
+                    case .pdf:
+                        PDFViewerView(store: store, document: doc)
+                    case .docx:
+                        DocxEditorView(store: store, document: doc)
                     }
+                } else {
+                    emptyEditorView
                 }
-                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-                .background(AppTheme.windowBg)
             }
+            .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppTheme.windowBg)
 
             HairlineDivider()
 
@@ -202,15 +157,6 @@ struct ContentView: View {
             // Left & right button groups
             HStack(spacing: 4) {
                 Color.clear.frame(width: 72, height: 1)
-
-                EditorBarButton(systemImage: "sidebar.left", tooltip: L10n.t("Sidebar (⌥⌘S)", "文件栏 (⌥⌘S)"), isPrimary: showLeftSidebar) {
-                    withAnimation(.easeInOut(duration: 0.14)) {
-                        showLeftSidebar.toggle()
-                    }
-                }
-                .keyboardShortcut("s", modifiers: [.command, .option])
-
-                HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 2)
 
                 EditorBarButton(L10n.t("Open", "打开"), systemImage: "folder", tooltip: L10n.t("Open File (⌘O)", "打开文件 (⌘O)")) {
                     store.openFilePanel()
@@ -333,188 +279,6 @@ struct ContentView: View {
         }
         .frame(height: 36)
         .background(AppTheme.sidebarBg)
-    }
-
-    // MARK: - Left File Explorer Sidebar
-
-    private var leftExplorerSidebar: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11))
-                    .foregroundStyle(AppTheme.tertiaryText)
-                TextField(L10n.t("Search", "搜索"), text: $searchText)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-                if !searchText.isEmpty {
-                    Button {
-                        searchText = ""
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 10))
-                            .foregroundStyle(AppTheme.tertiaryText)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .stroke(AppTheme.border, lineWidth: 1)
-            )
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
-
-            HStack(spacing: 2) {
-                ForEach(SidebarFilter.allCases) { filter in
-                    let active = sidebarFilter == filter
-                    Button(filter.displayName) {
-                        sidebarFilter = filter
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11, weight: active ? .medium : .regular))
-                    .foregroundStyle(active ? AppTheme.primaryText : AppTheme.secondaryText)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                    .background(
-                        active ? AppTheme.activeSelection : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    )
-                }
-            }
-            .padding(2)
-            .background(AppTheme.windowBg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .stroke(AppTheme.border, lineWidth: 1)
-            )
-            .padding(.horizontal, 8)
-            .padding(.vertical, 8)
-
-            HairlineDivider()
-
-            if filteredDocuments.isEmpty {
-                Image(systemName: "tray")
-                    .font(.system(size: 18, weight: .light))
-                    .foregroundStyle(AppTheme.tertiaryText)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 2) {
-                        ForEach(filteredDocuments) { doc in
-                            explorerFileRow(doc)
-                        }
-                    }
-                    .padding(6)
-                }
-            }
-
-            if !store.imageDocuments.isEmpty {
-                HairlineDivider()
-                HStack {
-                    EditorBarButton(L10n.t("To PDF (\(store.imageDocuments.count))", "图转 PDF (\(store.imageDocuments.count))"), systemImage: "doc.richtext") {
-                        store.showImageToPDFSheet = true
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-            }
-        }
-        .background(AppTheme.sidebarBg)
-    }
-
-    private func explorerFileRow(_ doc: WorkspaceDocument) -> some View {
-        let isSelected = store.selectedDocumentID == doc.id
-
-        return HStack(spacing: 8) {
-            if doc.kind == .image, let thumb = NSImage(contentsOf: doc.url) {
-                Image(nsImage: thumb)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: 24, height: 24)
-                    .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .stroke(AppTheme.border, lineWidth: 0.5)
-                    )
-            } else {
-                Image(systemName: AppTheme.iconName(for: doc.kind))
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppTheme.secondaryText)
-                    .frame(width: 24, height: 24)
-            }
-
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    if doc.isDirty {
-                        Circle()
-                            .fill(AppTheme.accent)
-                            .frame(width: 5, height: 5)
-                    }
-                    Text(doc.name)
-                        .font(.system(size: 12, weight: isSelected ? .medium : .regular))
-                        .foregroundStyle(AppTheme.primaryText)
-                        .lineLimit(1)
-                }
-                Text(doc.isUntitled ? "草稿" : AppTheme.formattedFileSize(url: doc.url))
-                    .font(.system(size: 10))
-                    .foregroundStyle(AppTheme.tertiaryText)
-            }
-
-            Spacer(minLength: 0)
-
-            if hoveredRowID == doc.id || isSelected {
-                Button {
-                    store.requestCloseDocument(doc.id)
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 9.5, weight: .medium))
-                        .foregroundStyle(AppTheme.tertiaryText)
-                        .frame(width: 18, height: 18)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("关闭")
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(
-            isSelected ? AppTheme.activeSelection : (hoveredRowID == doc.id ? AppTheme.surfaceHover.opacity(0.6) : Color.clear),
-            in: RoundedRectangle(cornerRadius: 4, style: .continuous)
-        )
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            hoveredRowID = hovering ? doc.id : (hoveredRowID == doc.id ? nil : hoveredRowID)
-        }
-        .onTapGesture {
-            store.selectedDocumentID = doc.id
-            store.imageZoom = 1.0
-        }
-        .contextMenu {
-            Button("分享...") {
-                store.presentSystemShareSheet(for: doc)
-            }
-            Button("打印") {
-                store.selectedDocumentID = doc.id
-                store.printCurrentDocument()
-            }
-            if doc.kind == .image {
-                Button("转 PDF") {
-                    store.convertImagesToPDFWithSavePanel(imageIDs: [doc.id])
-                }
-            }
-            Button("在访达中显示") {
-                NSWorkspace.shared.activateFileViewerSelecting([doc.url])
-            }
-            Divider()
-            Button("关闭", role: .destructive) {
-                store.requestCloseDocument(doc.id)
-            }
-        }
     }
 
     // MARK: - Multi-File Switcher Popover
