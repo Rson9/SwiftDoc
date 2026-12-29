@@ -5,8 +5,8 @@
 <h1 align="center">SwiftDoc</h1>
 
 <p align="center">
-  100% 原生 Swift 打造的 macOS 轻量办公与 AI 文档工作台<br/>
-  看图 · 批量图转 PDF · PDF 处理 · DOCX 编辑 · 原生打印 · 离线 OCR · 可执行操作的 AI 助手
+  开源的 macOS 版 WPS — 轻量、无广告、集成 AI 的原生文档工作台<br/>
+  看图 · 图片转 PDF · PDF 工具箱 · Word (DOCX) · 原生打印 · 离线 OCR · AI 助手
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 日常在 macOS 上处理文档与图片时，传统办公套件（如 WPS）往往存在广告多、看图体验割裂、图片转 PDF / PDF 转 Word / 水印加密等基础功能频繁收费、AI 无法真正操作本地文件等痛点。
 
-**SwiftDoc** 坚持 **100% 原生 Swift（SwiftUI + AppKit）且零第三方依赖**，直接利用 Apple 原生框架（`PDFKit`、`Vision`、`CoreGraphics`、`ImageIO`、`NSTextView`、`NSSharingServicePicker`），以克制的**暖米白纸感单文档界面**，将日常最高频的办公能力与真正能调用工具的 AI 融为一体。
+**SwiftDoc** 是一个**开源的 macOS 版 WPS**。基于 macOS 原生框架构建、零第三方依赖，以克制的**暖米白纸感单文档界面**，将日常最高频的图片、PDF、Word 办公能力与真正能操作本地文件的 AI 融为一体。
 
 ---
 
