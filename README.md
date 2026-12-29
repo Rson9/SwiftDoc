@@ -71,11 +71,24 @@
 
 ---
 
-## 快速开始
+## 下载安装
 
-### 方式一：通过启动脚本运行（推荐）
+前往 [GitHub Releases](https://github.com/Rson9/SwiftDoc/releases) 下载最新版本的 `.dmg`（或 `.zip`）安装包：
 
-`run.sh` 会执行增量编译并组装本地 `.build/SwiftDoc.app`（包含中文本地化配置与应用图标）：
+1. 双击打开 `SwiftDoc-x.y.z-macos-arm64.dmg`，将 `SwiftDoc.app` 拖入 `Applications`。
+2. 当前构建采用本地 ad-hoc 签名（未经过 Apple 公证），首次打开如提示「已损坏」或无法验证开发者，在终端执行一次即可：
+
+```bash
+xattr -cr /Applications/SwiftDoc.app
+```
+
+---
+
+## 本地开发与构建
+
+### 开发运行
+
+`run.sh` 会执行增量编译并组装本地 `.build/SwiftDoc.app`（包含完整中文面板配置与应用图标）：
 
 ```bash
 git clone git@github.com:Rson9/SwiftDoc.git
@@ -83,14 +96,24 @@ cd SwiftDoc
 ./run.sh
 ```
 
-### 方式二：使用 SwiftPM 或 Xcode
+也可直接用 Xcode 打开 `Package.swift` 进行调试。
+
+### 本地生产打包
+
+执行构建脚本生成 Release 版本的 `.app`、`.dmg`、`.zip` 及 `SHA256SUMS.txt`（输出在 `dist/` 目录）：
 
 ```bash
-swift build
-swift run
+./scripts/build-release.sh 0.1.0
 ```
 
-也可直接用 Xcode 打开 `Package.swift` 编译运行。
+### 发布到 GitHub Releases
+
+项目已配置 `.github/workflows/release.yml`，推送 `v*` 格式标签后会自动在 macOS Runner 上编译并将 `.dmg`、`.zip` 与校验文件上传至 GitHub Release Assets：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
 
 ---
 
@@ -117,8 +140,12 @@ swift run
 ```text
 SwiftDoc/
 ├── Package.swift                        # SwiftPM 配置
-├── Info.plist                           # 应用元信息与本地化配置
-├── run.sh                               # 本地构建与 .app 启动脚本
+├── Info.plist                           # 应用元信息、本地化与文件类型关联
+├── run.sh                               # 本地开发增量构建与启动脚本
+├── scripts/
+│   └── build-release.sh                 # Release .app / .dmg / .zip 打包脚本
+├── .github/workflows/
+│   └── release.yml                      # GitHub Releases 自动构建发布工作流
 ├── Assets/
 │   └── AppIcon.icns                     # macOS 应用图标包
 └── Sources/SwiftDoc/
@@ -157,7 +184,7 @@ SwiftDoc/
 - [x] DOCX 富文本编辑、导出 PDF、统一保存 / 另存为与未保存提醒
 - [x] 本地 Vision OCR、流式 AI 助手与 Function Calling 工具调用
 - [x] 系统打印、系统分享、历史记录与 `⌘K` 命令面板
-- [ ] Release `.dmg` 打包与系统文件类型关联
+- [x] Release `.dmg` / `.zip` 打包、系统文件类型关联与 GitHub Releases 自动分发
 - [ ] 轻量 PPT 演示文稿支持
 - [ ] 更多本地模型接入优化
 

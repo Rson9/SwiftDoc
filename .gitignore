@@ -1,6 +1,7 @@
 # Swift Package Manager & Xcode
 .build/
 .swiftpm/
+dist/
 *.xcodeproj/
 *.xcworkspace/
 DerivedData/
