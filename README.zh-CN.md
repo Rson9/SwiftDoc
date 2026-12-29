@@ -5,7 +5,7 @@
 <h1 align="center">SwiftDoc</h1>
 
 <p align="center">
-  轻量简洁的 macOS 文档与图片处理工具，支持看图、图片转 PDF、PDF 处理、Word (DOCX)、打印、离线 OCR 与 AI 助手。
+  轻量简洁的 macOS 文档与图片处理工具及 CLI，支持看图、图片转 PDF、PDF 处理、Word (DOCX)、打印与离线 OCR，原生支持 AI Agent Skill 操控。
 </p>
 
 <p align="center">
@@ -31,6 +31,25 @@
 
 ---
 
+## 接入 AI 助手（Skill + CLI）
+
+SwiftDoc 内置了 `swiftdoc` 命令行工具（`/Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli`）与标准 Agent Skill（[`skills/swiftdoc/SKILL.md`](skills/swiftdoc/SKILL.md)）。无需内置聊天框或重复配置 API Key，直接把本项目发给你常用的 AI 助手（Claude Code、Cursor、Antigravity、Codex 等），让它帮你完成安装并直接操控本地文档和打印机。
+
+```bash
+# 1. 链接内置命令行工具
+ln -sf /Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli /usr/local/bin/swiftdoc
+
+# 2. 安装 Agent Skill
+npx skills add Rson9/SwiftDoc
+```
+
+安装完成后，直接对你的 AI 助手说话即可：
+* *“把桌面上这几张截图按 A4 合并成 PDF 并用 SwiftDoc 打开。”*
+* *“把 `contract.pdf` 第 2 到 5 页做离线 OCR，总结条款后写入 `summary.docx`。”*
+* *“给 `draft.pdf` 加上「仅供审核」水印、设好打开密码，并帮我打印一份。”*
+
+---
+
 ## 功能概览
 
 ### 图片
@@ -43,14 +62,11 @@
 * 基于 `PDFKit` 渲染，支持文本选择 / 手型拖拽切换、缩放、可折叠缩略图栏、`⌘F` 页内搜索高亮与点击页码直跳。
 * 内存页面编辑（支持撤销 / 重做）：旋转当前页、删除当前页、划词高亮批注、添加斜向文字水印。
 * 支持按页码范围提取页面（如 `1-3, 5`）、合并多份 PDF、逐页导出 PNG、提取文字（扫描页自动 OCR）转为 DOCX 草稿，以及加密导出 PDF。
+* 内置 Apple `Vision` 本地离线中英文 OCR，支持按当前页、全部页面或指定页码范围识别。
 
 ### Word (DOCX)
 * 居中纸张式富文本编辑，支持段落样式（正文 / 标题 1~3）、字号、加粗 / 斜体 / 下划线、对齐、无序列表、插入图片、`⌘F` 查找替换与导出 PDF。
 * 统一草稿与保存流：新建文档与粘贴截图先保留在内存，首次 `⌘S` 时选路径落盘；`⇧⌘S` 另存为支持在系统面板底部切换格式；关闭或退出时提供未保存提醒。
-
-### 离线 OCR 与 AI 助手
-* 内置 Apple `Vision` 框架本地中英文文字识别，无需联网即可提取图片与扫描版 PDF 文本。
-* 兼容 OpenAI API 格式（支持云端接口及本地 Ollama），支持 SSE 流式输出、随时停止生成、Markdown 渲染、一键写入 DOCX，以及可直接操作当前文件的 Function Calling 工具链（OCR、图片转 PDF、PDF 合并/提取/删页/转 DOCX、DOCX 读写与导出、旋转、打印）。
 
 ### 工作区体验
 * 单文档专注视图配合顶部居中多文件切换浮层、精简工具栏 + `⋯` 分组菜单，以及全局 `⌘K` 命令面板。
@@ -90,4 +106,4 @@ cd SwiftDoc
 
 ## 许可证
 
-本项目基于 [MIT License](LICENSE) 开源。
+本项目采用 [MIT License](LICENSE) 许可协议。

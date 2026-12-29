@@ -4,11 +4,11 @@ import PDFKit
 import Vision
 import CoreGraphics
 
-enum OCRError: LocalizedError {
+public enum OCRError: LocalizedError {
     case failedToLoadImage
     case failedToLoadPDF
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .failedToLoadImage: return "Failed to load image for OCR."
         case .failedToLoadPDF: return "Failed to load PDF for text extraction."
@@ -16,9 +16,9 @@ enum OCRError: LocalizedError {
     }
 }
 
-struct OCRService {
+public struct OCRService {
     /// Runs Apple Vision offline OCR (Chinese + English) on a CGImage.
-    static func recognizeText(from cgImage: CGImage) async throws -> String {
+    public static func recognizeText(from cgImage: CGImage) async throws -> String {
         try await Task.detached(priority: .userInitiated) {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
@@ -35,7 +35,7 @@ struct OCRService {
         }.value
     }
 
-    static func recognizeText(fromImageURL url: URL) async throws -> String {
+    public static func recognizeText(fromImageURL url: URL) async throws -> String {
         guard let nsImage = NSImage(contentsOf: url),
               let cgImage = nsImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
             throw OCRError.failedToLoadImage
@@ -72,7 +72,7 @@ struct OCRService {
 
     /// Extracts text from specified 0-based page indices (or all pages if `pageIndices` is nil).
     /// Falls back to Vision OCR per page if a page has no selectable text.
-    static func extractText(
+    public static func extractText(
         fromPDFURL url: URL,
         pageIndices: [Int]? = nil,
         onProgress: (@MainActor @Sendable (Int, Int) -> Void)? = nil

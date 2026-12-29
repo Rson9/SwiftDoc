@@ -36,14 +36,14 @@ final class PrintableImageView: NSView {
 }
 
 @MainActor
-enum PrintService {
-    static func printImage(url: URL, rotationDegrees: Int = 0) {
+public enum PrintService {
+    public static func printImage(url: URL, rotationDegrees: Int = 0, showsPrintPanel: Bool = true) {
         guard let rawImage = NSImage(contentsOf: url) else { return }
         let image = PDFAndImageService.rotatedImage(rawImage, degrees: rotationDegrees)
-        printNSImage(image)
+        printNSImage(image, showsPrintPanel: showsPrintPanel)
     }
 
-    static func printNSImage(_ image: NSImage) {
+    public static func printNSImage(_ image: NSImage, showsPrintPanel: Bool = true) {
         let printInfo = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
         printInfo.horizontalPagination = .fit
         printInfo.verticalPagination = .fit
@@ -64,13 +64,17 @@ enum PrintService {
         )
 
         let op = NSPrintOperation(view: view, printInfo: printInfo)
-        op.showsPrintPanel = true
-        op.showsProgressPanel = true
+        op.showsPrintPanel = showsPrintPanel
+        op.showsProgressPanel = showsPrintPanel
         op.run()
     }
 
-    static func printPDF(url: URL) {
+    public static func printPDF(url: URL, showsPrintPanel: Bool = true) {
         guard let pdfDoc = PDFDocument(url: url) else { return }
+        printPDFDocument(pdfDoc, showsPrintPanel: showsPrintPanel)
+    }
+
+    public static func printPDFDocument(_ pdfDoc: PDFDocument, showsPrintPanel: Bool = true) {
         let printInfo = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
         printInfo.horizontalPagination = .fit
         printInfo.verticalPagination = .fit
@@ -80,12 +84,12 @@ enum PrintService {
         guard let op = pdfDoc.printOperation(for: printInfo, scalingMode: .pageScaleToFit, autoRotate: true) else {
             return
         }
-        op.showsPrintPanel = true
-        op.showsProgressPanel = true
+        op.showsPrintPanel = showsPrintPanel
+        op.showsProgressPanel = showsPrintPanel
         op.run()
     }
 
-    static func printAttributedString(_ attributedString: NSAttributedString) {
+    public static func printAttributedString(_ attributedString: NSAttributedString, showsPrintPanel: Bool = true) {
         let printInfo = NSPrintInfo.shared.copy() as? NSPrintInfo ?? NSPrintInfo()
         printInfo.horizontalPagination = .fit
         printInfo.verticalPagination = .automatic
@@ -97,8 +101,8 @@ enum PrintService {
         textView.sizeToFit()
 
         let op = NSPrintOperation(view: textView, printInfo: printInfo)
-        op.showsPrintPanel = true
-        op.showsProgressPanel = true
+        op.showsPrintPanel = showsPrintPanel
+        op.showsProgressPanel = showsPrintPanel
         op.run()
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import SwiftDocCore
 
 struct ImageViewerView: View {
     @Bindable var store: WorkspaceStore
@@ -108,10 +109,7 @@ struct ImageViewerView: View {
                         isDisabled: store.isOCRWorking
                     ) {
                         Task {
-                            let text = await store.runOCROnSelectedDocument()
-                            store.chatMessages.append(
-                                ChatMessage(role: .tool, content: text, toolName: "OCR")
-                            )
+                            await store.runOCRAndShowSheet(title: "OCR · \(document.name)")
                         }
                     }
 

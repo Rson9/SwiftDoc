@@ -3,14 +3,14 @@ import AppKit
 import PDFKit
 import CoreGraphics
 
-enum ConversionError: LocalizedError {
+public enum ConversionError: LocalizedError {
     case noImagesProvided
     case failedToLoadImage(URL)
     case failedToCreatePDFContext
     case failedToReadDocx(URL)
     case failedToSaveDocx(URL)
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .noImagesProvided:
             return "没有可转换的图片。"
@@ -26,9 +26,9 @@ enum ConversionError: LocalizedError {
     }
 }
 
-struct PDFAndImageService {
+public struct PDFAndImageService {
     /// Converts one or more images into a single PDF file at `outputURL`.
-    static func convertImagesToPDF(
+    public static func convertImagesToPDF(
         imageURLs: [URL],
         rotations: [URL: Int] = [:],
         options: ImageToPDFOptions,
@@ -110,7 +110,7 @@ struct PDFAndImageService {
         try pdfData.write(to: outputURL, options: .atomic)
     }
 
-    static func rotatedImage(_ image: NSImage, degrees: Int) -> NSImage {
+    public static func rotatedImage(_ image: NSImage, degrees: Int) -> NSImage {
         let normalized = ((degrees % 360) + 360) % 360
         guard normalized != 0 else { return image }
 
@@ -131,7 +131,7 @@ struct PDFAndImageService {
         return result
     }
 
-    static func flippedImage(_ image: NSImage, horizontal: Bool) -> NSImage {
+    public static func flippedImage(_ image: NSImage, horizontal: Bool) -> NSImage {
         let size = image.size
         let result = NSImage(size: size)
         result.lockFocus()
@@ -150,7 +150,7 @@ struct PDFAndImageService {
     }
 
     /// Crops an NSImage using normalized coordinates (0...1, origin at top-left as in SwiftUI).
-    static func croppedImage(_ image: NSImage, normalizedTopLeftRect rect: CGRect) -> NSImage? {
+    public static func croppedImage(_ image: NSImage, normalizedTopLeftRect rect: CGRect) -> NSImage? {
         guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
             return nil
         }
@@ -171,7 +171,7 @@ struct PDFAndImageService {
         return NSImage(cgImage: cropped, size: NSSize(width: cropped.width, height: cropped.height))
     }
 
-    static func resizedImage(_ image: NSImage, targetWidth: CGFloat) -> NSImage {
+    public static func resizedImage(_ image: NSImage, targetWidth: CGFloat) -> NSImage {
         let size = image.size
         guard size.width > 0, size.height > 0, targetWidth > 16 else { return image }
         let ratio = targetWidth / size.width
@@ -185,7 +185,7 @@ struct PDFAndImageService {
     }
 
     /// Renders a diagonal repeating text watermark onto every page of a PDFDocument and returns a new PDFDocument.
-    static func applyTextWatermark(
+    public static func applyTextWatermark(
         to source: PDFDocument,
         text: String,
         opacity: CGFloat = 0.18
@@ -247,7 +247,7 @@ struct PDFAndImageService {
         return result
     }
 
-    static func saveEncryptedPDF(_ document: PDFDocument, to outputURL: URL, password: String) throws {
+    public static func saveEncryptedPDF(_ document: PDFDocument, to outputURL: URL, password: String) throws {
         let options: [PDFDocumentWriteOption: Any] = [
             .userPasswordOption: password,
             .ownerPasswordOption: password
@@ -258,7 +258,7 @@ struct PDFAndImageService {
     }
 
     /// Saves an in-memory NSImage atomically as PNG or JPEG.
-    static func saveNSImage(
+    public static func saveNSImage(
         _ image: NSImage,
         to outputURL: URL,
         format: NSBitmapImageRep.FileType? = nil,
@@ -290,7 +290,7 @@ struct PDFAndImageService {
     }
 
     /// Exports each page of a PDFDocument to high-res PNG files inside `outputDirectory`.
-    static func exportPDFPagesToPNG(
+    public static func exportPDFPagesToPNG(
         pdfDocument: PDFDocument,
         baseName: String,
         outputDirectory: URL,
@@ -309,7 +309,7 @@ struct PDFAndImageService {
         return exported
     }
 
-    static func makeCGImage(from image: NSImage, jpegQuality: CGFloat) -> CGImage? {
+    public static func makeCGImage(from image: NSImage, jpegQuality: CGFloat) -> CGImage? {
         guard let tiffData = image.tiffRepresentation,
               let bitmap = NSBitmapImageRep(data: tiffData) else {
             return image.cgImage(forProposedRect: nil, context: nil, hints: nil)
@@ -323,7 +323,7 @@ struct PDFAndImageService {
     }
 
     /// Saves an image (with optional rotation baked in) atomically as PNG or JPEG.
-    static func saveImage(
+    public static func saveImage(
         from sourceURL: URL,
         rotationDegrees: Int,
         to outputURL: URL,
@@ -361,7 +361,7 @@ struct PDFAndImageService {
         try data.write(to: outputURL, options: .atomic)
     }
 
-    static func savePDFDocument(_ document: PDFDocument, to outputURL: URL) throws {
+    public static func savePDFDocument(_ document: PDFDocument, to outputURL: URL) throws {
         guard let data = document.dataRepresentation() else {
             throw ConversionError.failedToCreatePDFContext
         }
@@ -369,7 +369,7 @@ struct PDFAndImageService {
     }
 
     /// Encodes an image as resized JPEG base64 for Vision LLM input.
-    static func imageToBase64JPEG(url: URL, maxDimension: CGFloat = 1536) -> String? {
+    public static func imageToBase64JPEG(url: URL, maxDimension: CGFloat = 1536) -> String? {
         guard let image = NSImage(contentsOf: url) else { return nil }
         let size = image.size
         guard size.width > 0, size.height > 0 else { return nil }
@@ -397,7 +397,7 @@ struct PDFAndImageService {
 
     // MARK: - DOCX Helpers
 
-    static func loadAttributedString(from url: URL) throws -> NSAttributedString {
+    public static func loadAttributedString(from url: URL) throws -> NSAttributedString {
         let ext = url.pathExtension.lowercased()
         let docType: NSAttributedString.DocumentType
         switch ext {
@@ -427,7 +427,7 @@ struct PDFAndImageService {
         }
     }
 
-    static func saveAttributedString(_ attributedString: NSAttributedString, to url: URL) throws {
+    public static func saveAttributedString(_ attributedString: NSAttributedString, to url: URL) throws {
         let range = NSRange(location: 0, length: attributedString.length)
         let ext = url.pathExtension.lowercased()
         let docType: NSAttributedString.DocumentType = (ext == "rtf") ? .rtf : .officeOpenXML
@@ -439,7 +439,7 @@ struct PDFAndImageService {
     }
 
     @MainActor
-    static func exportAttributedStringToPDF(_ attributedString: NSAttributedString, to outputURL: URL) throws {
+    public static func exportAttributedStringToPDF(_ attributedString: NSAttributedString, to outputURL: URL) throws {
         let printInfo = NSPrintInfo()
         printInfo.paperSize = CGSize(width: 595.2, height: 841.8) // A4
         printInfo.topMargin = 48
@@ -466,7 +466,7 @@ struct PDFAndImageService {
     // MARK: - PDF Page Operations
 
     /// Parses 1-indexed page ranges like "1-3, 5, 7-8" into sorted 0-indexed page indices.
-    static func parsePageIndices(_ spec: String, pageCount: Int) -> [Int] {
+    public static func parsePageIndices(_ spec: String, pageCount: Int) -> [Int] {
         guard pageCount > 0 else { return [] }
         var result: [Int] = []
         var seen: Set<Int> = []
@@ -499,7 +499,7 @@ struct PDFAndImageService {
         return result
     }
 
-    static func mergePDFs(urls: [URL], outputURL: URL) throws {
+    public static func mergePDFs(urls: [URL], outputURL: URL) throws {
         let merged = PDFDocument()
         var insertIndex = 0
         for url in urls {
@@ -516,7 +516,7 @@ struct PDFAndImageService {
         }
     }
 
-    static func extractPDFPages(from sourceURL: URL, zeroBasedIndices: [Int], outputURL: URL) throws {
+    public static func extractPDFPages(from sourceURL: URL, zeroBasedIndices: [Int], outputURL: URL) throws {
         guard let source = PDFDocument(url: sourceURL) else {
             throw ConversionError.failedToCreatePDFContext
         }
@@ -533,7 +533,7 @@ struct PDFAndImageService {
         }
     }
 
-    static func deletePDFPages(from sourceURL: URL, zeroBasedIndices: Set<Int>, outputURL: URL) throws {
+    public static func deletePDFPages(from sourceURL: URL, zeroBasedIndices: Set<Int>, outputURL: URL) throws {
         guard let source = PDFDocument(url: sourceURL) else {
             throw ConversionError.failedToCreatePDFContext
         }
@@ -550,7 +550,7 @@ struct PDFAndImageService {
         }
     }
 
-    static func rotatePDFPage(at url: URL, zeroBasedIndex: Int, by degrees: Int) throws {
+    public static func rotatePDFPage(at url: URL, zeroBasedIndex: Int, by degrees: Int) throws {
         guard let doc = PDFDocument(url: url),
               let page = doc.page(at: zeroBasedIndex) else {
             throw ConversionError.failedToCreatePDFContext

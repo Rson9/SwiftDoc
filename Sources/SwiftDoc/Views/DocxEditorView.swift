@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Observation
+import SwiftDocCore
 
 @MainActor
 @Observable

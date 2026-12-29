@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import PDFKit
 import Observation
+import SwiftDocCore
 
 /// PDFView subclass supporting native macOS Hand (pan) dragging when `isHandMode` is enabled.
 final class HandAwarePDFView: PDFView {
@@ -412,10 +413,7 @@ struct PDFViewerView: View {
                             showOCRPopover = false
                             let pageIdx = bridge.currentPageIndex
                             Task {
-                                let text = await store.runOCROnSelectedDocument(pageIndices: [pageIdx])
-                                store.chatMessages.append(
-                                    ChatMessage(role: .tool, content: text, toolName: "OCR · P\(pageIdx + 1)")
-                                )
+                                await store.runOCRAndShowSheet(title: "OCR · P\(pageIdx + 1)", pageIndices: [pageIdx])
                             }
                         } label: {
                             HStack {
@@ -438,10 +436,7 @@ struct PDFViewerView: View {
                         Button {
                             showOCRPopover = false
                             Task {
-                                let text = await store.runOCROnSelectedDocument(pageIndices: nil)
-                                store.chatMessages.append(
-                                    ChatMessage(role: .tool, content: text, toolName: "OCR · \(bridge.pageCount)P")
-                                )
+                                await store.runOCRAndShowSheet(title: "OCR · \(bridge.pageCount)P", pageIndices: nil)
                             }
                         } label: {
                             HStack {
@@ -535,12 +530,6 @@ struct PDFViewerView: View {
                         Button(L10n.t("Encrypt & Save As PDF...", "加密另存为 PDF...")) {
                             encryptPassword = ""
                             showEncryptPopover = true
-                        }
-                    }
-
-                    Section("AI") {
-                        Button(L10n.t("Summarize Current PDF", "总结当前 PDF")) {
-                            store.sendUserMessage(L10n.t("Extract text from the current PDF and summarize key points.", "请先提取当前 PDF 的文字内容，然后帮我总结核心要点"))
                         }
                     }
                 } label: {
@@ -785,10 +774,7 @@ struct PDFViewerView: View {
         let label = ocrRangeText.trimmingCharacters(in: .whitespacesAndNewlines)
         showOCRPopover = false
         Task {
-            let text = await store.runOCROnSelectedDocument(pageIndices: indices)
-            store.chatMessages.append(
-                ChatMessage(role: .tool, content: text, toolName: "OCR · \(label)")
-            )
+            await store.runOCRAndShowSheet(title: "OCR · \(label)", pageIndices: indices)
         }
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import SwiftDocCore
 
 enum AppTheme {
     // Warm off-white / paper palette

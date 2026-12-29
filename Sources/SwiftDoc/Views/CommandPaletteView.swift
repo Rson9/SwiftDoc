@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftDocCore
 
 struct PaletteCommand: Identifiable {
     let id: String
@@ -64,10 +65,9 @@ struct CommandPaletteView: View {
                 list.append(PaletteCommand(id: "img_pdf", title: L10n.t("Convert Image to PDF", "此图转为 PDF"), category: L10n.t("Image", "图片"), icon: "doc.richtext", shortcut: nil) {
                     store.convertImagesToPDFWithSavePanel(imageIDs: [doc.id])
                 })
-                list.append(PaletteCommand(id: "img_ocr", title: L10n.t("Offline OCR (Vision)", "离线 OCR 识别图片文字"), category: "AI", icon: "text.viewfinder", shortcut: nil) {
+                list.append(PaletteCommand(id: "img_ocr", title: L10n.t("Offline OCR (Vision)", "离线 OCR 识别图片文字"), category: "OCR", icon: "text.viewfinder", shortcut: nil) {
                     Task {
-                        let text = await store.runOCROnSelectedDocument()
-                        store.chatMessages.append(ChatMessage(role: .tool, content: text, toolName: "OCR"))
+                        await store.runOCRAndShowSheet(title: "OCR · \(doc.name)")
                     }
                 })
 
@@ -78,14 +78,10 @@ struct CommandPaletteView: View {
                 list.append(PaletteCommand(id: "pdf_png", title: L10n.t("Export PDF as PNG Images", "PDF 导出为 PNG 图片"), category: "PDF", icon: "photo.stack", shortcut: nil) {
                     store.exportSelectedPDFToImages()
                 })
-                list.append(PaletteCommand(id: "pdf_ocr", title: L10n.t("Extract Text / Offline OCR", "PDF 提取全文 / 离线 OCR"), category: "AI", icon: "text.viewfinder", shortcut: nil) {
+                list.append(PaletteCommand(id: "pdf_ocr", title: L10n.t("Extract Text / Offline OCR", "PDF 提取全文 / 离线 OCR"), category: "OCR", icon: "text.viewfinder", shortcut: nil) {
                     Task {
-                        let text = await store.runOCROnSelectedDocument()
-                        store.chatMessages.append(ChatMessage(role: .tool, content: text, toolName: "OCR"))
+                        await store.runOCRAndShowSheet(title: "OCR · \(doc.name)")
                     }
-                })
-                list.append(PaletteCommand(id: "pdf_sum", title: L10n.t("AI Summarize Current PDF", "AI 总结当前 PDF"), category: "AI", icon: "sparkles", shortcut: nil) {
-                    store.sendUserMessage(L10n.t("Extract text from the current PDF and summarize key points.", "请先提取当前 PDF 的文字内容，然后帮我总结核心要点"))
                 })
 
             case .docx:
@@ -106,10 +102,6 @@ struct CommandPaletteView: View {
                 store.mergeAllPDFsWithSavePanel()
             })
         }
-
-        list.append(PaletteCommand(id: "ai_config", title: L10n.t("AI Model & API Key Settings", "AI 模型与 API Key 配置"), category: L10n.t("Settings", "设置"), icon: "slider.horizontal.3", shortcut: nil) {
-            store.showAISettings = true
-        })
 
         for doc in store.documents where doc.id != store.selectedDocumentID {
             list.append(PaletteCommand(id: "switch_\(doc.id.uuidString)", title: L10n.t("Switch to: \(doc.name)", "切换到：\(doc.name)"), category: L10n.t("Switch", "切换"), icon: AppTheme.iconName(for: doc.kind), shortcut: nil) {

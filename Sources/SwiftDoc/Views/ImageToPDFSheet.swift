@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftDocCore
 
 struct ImageToPDFSheet: View {
     @Bindable var store: WorkspaceStore

@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
+import SwiftDocCore
 
 enum SidebarFilter: String, CaseIterable, Identifiable {
     case all = "all"
@@ -25,7 +26,6 @@ struct ContentView: View {
     @Bindable var store: WorkspaceStore
     @State private var isDropTargeted = false
     @State private var showLeftSidebar = false
-    @State private var showRightAISidebar = true
     @State private var showDocumentSwitcher = false
     @State private var switcherSearchText: String = ""
     @State private var sidebarFilter: SidebarFilter = .all
@@ -87,11 +87,6 @@ struct ContentView: View {
                 }
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
                 .background(AppTheme.windowBg)
-
-                if showRightAISidebar {
-                    AISidebarView(store: store)
-                        .frame(minWidth: 268, idealWidth: 308, maxWidth: 420)
-                }
             }
 
             HairlineDivider()
@@ -171,6 +166,15 @@ struct ContentView: View {
         .sheet(isPresented: $store.showImageToPDFSheet) {
             ImageToPDFSheet(store: store)
         }
+        .sheet(isPresented: $store.showOCRResultSheet) {
+            OCRResultSheet(
+                title: store.ocrResultTitle,
+                text: store.ocrResultText,
+                onInsertDocx: { text in
+                    store.insertTextIntoDocx(text)
+                }
+            )
+        }
     }
 
     private func bottomLeftMetadata(for doc: WorkspaceDocument) -> String {
@@ -246,16 +250,8 @@ struct ContentView: View {
                     EditorBarButton(systemImage: "xmark", tooltip: L10n.t("Close Document (⌘W)", "关闭文档 (⌘W)")) {
                         store.closeSelectedDocument()
                     }
-
-                    HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 2)
+                    .padding(.trailing, 8)
                 }
-
-                EditorBarButton(systemImage: "sidebar.right", tooltip: L10n.t("AI Assistant", "AI 助手面板"), isPrimary: showRightAISidebar) {
-                    withAnimation(.easeInOut(duration: 0.14)) {
-                        showRightAISidebar.toggle()
-                    }
-                }
-                .padding(.trailing, 8)
             }
 
             // Strictly centered Multi-File Navigator & Switcher Popover

@@ -8,11 +8,18 @@ let package = Package(
         .macOS(.v14)
     ],
     products: [
-        .executable(name: "SwiftDoc", targets: ["SwiftDoc"])
+        .library(name: "SwiftDocCore", targets: ["SwiftDocCore"]),
+        .executable(name: "SwiftDoc", targets: ["SwiftDoc"]),
+        .executable(name: "swiftdoc-cli", targets: ["SwiftDocCLI"])
     ],
     targets: [
+        .target(
+            name: "SwiftDocCore",
+            path: "Sources/SwiftDocCore"
+        ),
         .executableTarget(
             name: "SwiftDoc",
+            dependencies: ["SwiftDocCore"],
             path: "Sources/SwiftDoc",
             resources: [
                 .process("Resources")
@@ -25,6 +32,11 @@ let package = Package(
                     "-Xlinker", "Info.plist"
                 ])
             ]
+        ),
+        .executableTarget(
+            name: "SwiftDocCLI",
+            dependencies: ["SwiftDocCore"],
+            path: "Sources/SwiftDocCLI"
         )
     ]
 )

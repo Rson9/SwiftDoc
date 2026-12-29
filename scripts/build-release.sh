@@ -16,11 +16,13 @@ swift build -c release
 
 BIN_DIR="$(swift build -c release --show-bin-path)"
 BIN_PATH="$BIN_DIR/SwiftDoc"
+CLI_PATH="$BIN_DIR/swiftdoc-cli"
 
 rm -rf "$DIST_DIR"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources/en.lproj" "$APP_BUNDLE/Contents/Resources/zh-Hans.lproj"
 
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/SwiftDoc"
+cp "$CLI_PATH" "$APP_BUNDLE/Contents/MacOS/swiftdoc-cli"
 cp "Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "$APP_BUNDLE/Contents/Info.plist"
 cp "Assets/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"

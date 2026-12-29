@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import SwiftDocCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {

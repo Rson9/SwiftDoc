@@ -1,15 +1,15 @@
 import Foundation
 import Observation
 
-enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
+public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     case system
     case english = "en"
     case chinese = "zh-Hans"
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
     @MainActor
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .system:
             return L10n.isChinese ? "跟随系统" : "System Default"
@@ -23,12 +23,12 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
 @MainActor
 @Observable
-final class L10n {
-    static let shared = L10n()
+public final class L10n {
+    public static let shared = L10n()
 
     private static let storageKey = "SwiftDoc.AppLanguage.v1"
 
-    var language: AppLanguage {
+    public var language: AppLanguage {
         didSet {
             UserDefaults.standard.set(language.rawValue, forKey: Self.storageKey)
         }
@@ -43,7 +43,7 @@ final class L10n {
         }
     }
 
-    var resolvedIsChinese: Bool {
+    public var resolvedIsChinese: Bool {
         switch language {
         case .english:
             return false
@@ -54,12 +54,12 @@ final class L10n {
         }
     }
 
-    static var isChinese: Bool {
+    public static var isChinese: Bool {
         shared.resolvedIsChinese
     }
 
     /// Returns localized string reactively for SwiftUI views observing `L10n.shared`.
-    static func t(_ en: String, _ zh: String) -> String {
+    public static func t(_ en: String, _ zh: String) -> String {
         shared.resolvedIsChinese ? zh : en
     }
 }

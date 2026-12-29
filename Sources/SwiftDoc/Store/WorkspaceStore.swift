@@ -3,6 +3,7 @@ import AppKit
 import PDFKit
 import Observation
 import UniformTypeIdentifiers
+import SwiftDocCore
 
 /// Accessory view controller for NSSavePanel format dropdown (auto-updates allowedContentTypes & filename extension).
 @MainActor
@@ -84,12 +85,11 @@ final class WorkspaceStore {
     var pdfReloadToken: Int = 0
     var imageEditToken: Int = 0
 
-    // AI state
-    var aiConfig: AIConfig = AIConfig.load()
-    var chatMessages: [ChatMessage] = []
-    var isAIWorking: Bool = false
+    // OCR state
     var isOCRWorking: Bool = false
-    private var currentAITask: Task<Void, Never>?
+    var showOCRResultSheet: Bool = false
+    var ocrResultTitle: String = "OCR"
+    var ocrResultText: String = ""
 
     // UI alerts / transient toast & live document status metadata
     var statusMessage: String = "" {
@@ -101,7 +101,6 @@ final class WorkspaceStore {
     var activePDFTotalPages: Int = 0
     private var toastDismissTask: Task<Void, Never>?
 
-    var showAISettings: Bool = false
     var showImageToPDFSheet: Bool = false
     var showCommandPalette: Bool = false
 
@@ -1147,333 +1146,10 @@ final class WorkspaceStore {
         }
     }
 
-    // MARK: - AI Chat + Tool Execution Loop
-
-    func sendUserMessage(_ text: String) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isAIWorking else { return }
-
-        chatMessages.append(ChatMessage(role: .user, content: trimmed))
-        isAIWorking = true
-
-        currentAITask = Task {
-            defer {
-                isAIWorking = false
-                currentAITask = nil
-            }
-            await runAIAgentTurn(userPrompt: trimmed)
-        }
-    }
-
-    func stopAIGeneration() {
-        currentAITask?.cancel()
-        currentAITask = nil
-        isAIWorking = false
-        statusMessage = "已停止生成"
-    }
-
-    private func runAIAgentTurn(userPrompt: String) async {
-        let openSummary = documents.isEmpty
-            ? "当前工作区没有打开任何文件。"
-            : documents.map { doc in
-                let active = (doc.id == selectedDocumentID) ? " [当前选中]" : ""
-                return "- \(doc.name) (\(doc.kind.rawValue))\(active)"
-            }.joined(separator: "\n")
-
-        let systemPrompt = """
-        你是 SwiftDoc（macOS 原生轻量办公与 AI 助手）的内置 AI。
-        你可以直接调用工具操作用户的图片、PDF 和 DOCX 文档（如离线 OCR、批量图片转 PDF、旋转图片、打印、读写 DOCX、DOCX 导出 PDF、合并/提取/删除 PDF 页面）。
-        当用户要求执行实际操作时，请优先直接调用对应工具，不要只给口头步骤。
-
-        当前工作区文件：
-        \(openSummary)
-        """
-
-        var apiMessages: [[String: Any]] = [
-            ["role": "system", "content": systemPrompt]
-        ]
-
-        let recentHistory = chatMessages.suffix(12)
-        for msg in recentHistory.dropLast() {
-            switch msg.role {
-            case .user:
-                apiMessages.append(["role": "user", "content": msg.content])
-            case .assistant:
-                apiMessages.append(["role": "assistant", "content": msg.content])
-            case .tool, .system:
-                break
-            }
-        }
-
-        if aiConfig.sendImageToVisionModel,
-           let doc = selectedDocument,
-           doc.kind == .image,
-           let base64 = PDFAndImageService.imageToBase64JPEG(url: doc.url) {
-            let contentArray: [[String: Any]] = [
-                ["type": "text", "text": userPrompt],
-                ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64,\(base64)"]]
-            ]
-            apiMessages.append(["role": "user", "content": contentArray])
-        } else {
-            apiMessages.append(["role": "user", "content": userPrompt])
-        }
-
-        for _ in 0..<4 {
-            do {
-                var streamingMessageID: UUID?
-                let result = try await AIService.sendChatStreaming(
-                    config: aiConfig,
-                    messages: apiMessages,
-                    enableTools: true
-                ) { delta in
-                    if let msgID = streamingMessageID,
-                       let idx = self.chatMessages.firstIndex(where: { $0.id == msgID }) {
-                        self.chatMessages[idx].content += delta
-                    } else {
-                        let newMsg = ChatMessage(role: .assistant, content: delta)
-                        streamingMessageID = newMsg.id
-                        self.chatMessages.append(newMsg)
-                    }
-                }
-
-                if result.toolCalls.isEmpty {
-                    if streamingMessageID == nil {
-                        let reply = result.content?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "已完成。"
-                        chatMessages.append(ChatMessage(role: .assistant, content: reply))
-                    }
-                    return
-                }
-
-                let rawToolCalls: [[String: Any]] = result.toolCalls.map { call in
-                    [
-                        "id": call.id,
-                        "type": "function",
-                        "function": [
-                            "name": call.name,
-                            "arguments": call.argumentsJSON
-                        ]
-                    ]
-                }
-                var assistantMsg: [String: Any] = [
-                    "role": "assistant",
-                    "tool_calls": rawToolCalls
-                ]
-                if let text = result.content, !text.isEmpty {
-                    assistantMsg["content"] = text
-                }
-                apiMessages.append(assistantMsg)
-
-                for call in result.toolCalls {
-                    let toolOutput = await executeTool(name: call.name, argumentsJSON: call.argumentsJSON)
-                    chatMessages.append(ChatMessage(role: .tool, content: toolOutput, toolName: call.name))
-                    apiMessages.append([
-                        "role": "tool",
-                        "tool_call_id": call.id,
-                        "content": toolOutput
-                    ])
-                }
-            } catch is CancellationError {
-                return
-            } catch {
-                chatMessages.append(ChatMessage(role: .assistant, content: "请求出错：\(error.localizedDescription)"))
-                return
-            }
-        }
-    }
-
-    private func executeTool(name: String, argumentsJSON: String) async -> String {
-        let args = (try? JSONSerialization.jsonObject(with: Data(argumentsJSON.utf8)) as? [String: Any]) ?? [:]
-
-        switch name {
-        case "list_open_files":
-            if documents.isEmpty { return "当前工作区没有打开的文件。" }
-            return documents.map { "\($0.name) (\($0.kind.rawValue))" }.joined(separator: "\n")
-
-        case "ocr_current_document":
-            var indices: [Int]? = nil
-            if let pagesArg = (args["pages"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
-               !pagesArg.isEmpty,
-               let doc = selectedDocument, doc.kind == .pdf,
-               let pdfDoc = pdfDocument(for: doc.id) {
-                if pagesArg.lowercased() == "current" {
-                    let cur = max(0, min(activePDFCurrentPage - 1, pdfDoc.pageCount - 1))
-                    indices = [cur]
-                } else {
-                    let parsed = PDFAndImageService.parsePageIndices(pagesArg, pageCount: pdfDoc.pageCount)
-                    if !parsed.isEmpty { indices = parsed }
-                }
-            }
-            let text = await runOCROnSelectedDocument(pageIndices: indices)
-            return String(text.prefix(12000))
-
-        case "rotate_current_image":
-            let degrees = args["degrees"] as? Int ?? 90
-            rotateSelectedImage(by: degrees)
-            return "已将当前图片顺时针旋转 \(degrees) 度（按 ⌘S 保存）。"
-
-        case "print_current_document":
-            printCurrentDocument()
-            return "已呼出 macOS 系统打印面板。"
-
-        case "images_to_pdf":
-            let imgs = imageDocuments
-            guard !imgs.isEmpty else { return "工作区中没有图片可供转换。" }
-
-            var opts = ImageToPDFOptions()
-            if let presetStr = args["preset"] as? String {
-                switch presetStr {
-                case "Letter": opts.preset = .letter
-                case "fitImage": opts.preset = .fitImage
-                default: opts.preset = .a4
-                }
-            }
-            if let orientStr = args["orientation"] as? String {
-                switch orientStr {
-                case "portrait": opts.orientation = .portrait
-                case "landscape": opts.orientation = .landscape
-                default: opts.orientation = .auto
-                }
-            }
-            if let margin = args["margin"] as? Double {
-                opts.marginPoints = CGFloat(margin)
-            }
-
-            let rawName = (args["file_name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let fileName = (rawName?.isEmpty == false)
-                ? (rawName!.hasSuffix(".pdf") ? rawName! : "\(rawName!).pdf")
-                : "AI合成_\(imgs.count)页.pdf"
-
-            let outputDir = imgs[0].isUntitled
-                ? (FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
-                : imgs[0].url.deletingLastPathComponent()
-            let outputURL = outputDir.appendingPathComponent(fileName)
-
-            do {
-                let rotations = Dictionary(uniqueKeysWithValues: imgs.map { ($0.url, $0.rotationDegrees) })
-                try PDFAndImageService.convertImagesToPDF(
-                    imageURLs: imgs.map(\.url),
-                    rotations: rotations,
-                    options: opts,
-                    outputURL: outputURL
-                )
-                addFiles(urls: [outputURL])
-                return "成功将 \(imgs.count) 张图片转换为 PDF：\(outputURL.path)"
-            } catch {
-                return "图片转 PDF 失败：\(error.localizedDescription)"
-            }
-
-        case "read_current_docx":
-            guard let doc = selectedDocument, doc.kind == .docx else {
-                return "当前选中的不是 DOCX 文档。"
-            }
-            let text = docxBuffers[doc.id]?.string ?? ""
-            return text.isEmpty ? "（文档为空）" : String(text.prefix(12000))
-
-        case "write_docx":
-            let content = args["content"] as? String ?? ""
-            let mode = args["mode"] as? String ?? "append"
-            let createNew = args["create_new"] as? Bool ?? false
-            let fileName = args["file_name"] as? String ?? "AI生成文档.docx"
-
-            if createNew || selectedDocument?.kind != .docx {
-                let newDoc = createNewDocx(initialText: content, suggestedName: fileName)
-                return "已新建草稿「\(newDoc.name)」并写入 \(content.count) 字（按 ⌘S 保存落盘）。"
-            } else if let doc = selectedDocument,
-                      let idx = documents.firstIndex(where: { $0.id == doc.id }) {
-                let existing = docxBuffers[doc.id]?.string ?? ""
-                let updatedText = (mode == "replace") ? content : (existing.isEmpty ? content : "\(existing)\n\n\(content)")
-                let attr = NSAttributedString(
-                    string: updatedText,
-                    attributes: [
-                        .font: NSFont.systemFont(ofSize: 14),
-                        .foregroundColor: AppTheme.nsPrimaryText
-                    ]
-                )
-                docxBuffers[doc.id] = attr
-                documents[idx].isDirty = true
-                return "已更新「\(doc.name)」（模式：\(mode)，按 ⌘S 保存）。"
-            }
-            return "未能写入文档。"
-
-        case "export_docx_to_pdf":
-            guard let doc = selectedDocument, doc.kind == .docx,
-                  let attr = docxBuffers[doc.id] else {
-                return "当前未选中 DOCX 文档。"
-            }
-            let outputDir = doc.isUntitled
-                ? (FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory)
-                : doc.url.deletingLastPathComponent()
-            let outputURL = outputDir.appendingPathComponent("\((doc.name as NSString).deletingPathExtension).pdf")
-            do {
-                try PDFAndImageService.exportAttributedStringToPDF(attr, to: outputURL)
-                addFiles(urls: [outputURL])
-                return "已将「\(doc.name)」导出为 PDF：\(outputURL.path)"
-            } catch {
-                return "导出 PDF 失败：\(error.localizedDescription)"
-            }
-
-        case "merge_pdfs":
-            let pdfs = pdfDocuments
-            guard pdfs.count >= 2 else { return "当前工作区少于 2 个 PDF，无法合并。" }
-            let rawName = (args["file_name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let fileName = (rawName?.isEmpty == false)
-                ? (rawName!.hasSuffix(".pdf") ? rawName! : "\(rawName!).pdf")
-                : "AI合并_\(pdfs.count)份.pdf"
-            let outputURL = pdfs[0].url.deletingLastPathComponent().appendingPathComponent(fileName)
-            do {
-                try PDFAndImageService.mergePDFs(urls: pdfs.map(\.url), outputURL: outputURL)
-                addFiles(urls: [outputURL])
-                return "已合并 \(pdfs.count) 个 PDF：\(outputURL.path)"
-            } catch {
-                return "合并失败：\(error.localizedDescription)"
-            }
-
-        case "extract_pdf_pages":
-            guard let doc = selectedDocument, doc.kind == .pdf,
-                  let pdfDoc = pdfDocument(for: doc.id) else {
-                return "当前未选中 PDF 文档。"
-            }
-            let pagesSpec = args["pages"] as? String ?? ""
-            let indices = PDFAndImageService.parsePageIndices(pagesSpec, pageCount: pdfDoc.pageCount)
-            guard !indices.isEmpty else { return "无效的页码范围：\(pagesSpec)" }
-            let rawName = (args["file_name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let fileName = (rawName?.isEmpty == false)
-                ? (rawName!.hasSuffix(".pdf") ? rawName! : "\(rawName!).pdf")
-                : "\((doc.name as NSString).deletingPathExtension)_提取.pdf"
-            let outputURL = doc.url.deletingLastPathComponent().appendingPathComponent(fileName)
-            do {
-                try PDFAndImageService.extractPDFPages(from: doc.url, zeroBasedIndices: indices, outputURL: outputURL)
-                addFiles(urls: [outputURL])
-                return "已提取 \(indices.count) 页：\(outputURL.path)"
-            } catch {
-                return "提取失败：\(error.localizedDescription)"
-            }
-
-        case "delete_pdf_pages":
-            guard let doc = selectedDocument, doc.kind == .pdf,
-                  let idx = documents.firstIndex(where: { $0.id == doc.id }),
-                  let pdfDoc = pdfDocument(for: doc.id) else {
-                return "当前未选中 PDF 文档。"
-            }
-            let pagesSpec = args["pages"] as? String ?? ""
-            let indices = PDFAndImageService.parsePageIndices(pagesSpec, pageCount: pdfDoc.pageCount).sorted(by: >)
-            guard !indices.isEmpty && indices.count < pdfDoc.pageCount else { return "无效的页码范围：\(pagesSpec)" }
-            for pageIdx in indices {
-                pdfDoc.removePage(at: pageIdx)
-            }
-            documents[idx].isDirty = true
-            pdfReloadToken += 1
-            return "已从当前 PDF 删除 \(indices.count) 页（按 ⌘S 保存或 ⇧⌘S 另存为）。"
-
-        case "pdf_to_docx":
-            guard let doc = selectedDocument, doc.kind == .pdf else {
-                return "当前未选中 PDF 文档。"
-            }
-            await convertSelectedPDFToDocx()
-            return "已将「\(doc.name)」提取并转换为 DOCX 草稿在工作区打开（按 ⌘S 保存）。"
-
-        default:
-            return "未知工具：\(name)"
-        }
+    func runOCRAndShowSheet(title: String = "OCR", pageIndices: [Int]? = nil) async {
+        let text = await runOCROnSelectedDocument(pageIndices: pageIndices)
+        ocrResultTitle = title
+        ocrResultText = text
+        showOCRResultSheet = true
     }
 }
