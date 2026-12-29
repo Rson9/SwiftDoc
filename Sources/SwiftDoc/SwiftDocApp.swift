@@ -45,15 +45,9 @@ struct SwiftDocApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var store = WorkspaceStore()
 
-    init() {
-        // Ensure out-of-process macOS panels (NSOpenPanel/NSSavePanel) inherit Chinese when launched via `swift run`
-        if let firstLang = Locale.preferredLanguages.first, firstLang.hasPrefix("zh") {
-            UserDefaults.standard.set([firstLang], forKey: "AppleLanguages")
-        }
-    }
-
     var body: some Scene {
-        WindowGroup("SwiftDoc") {
+        let _ = L10n.shared.language
+        return WindowGroup("SwiftDoc") {
             ContentView(store: store)
                 .frame(minWidth: 1060, minHeight: 680)
                 .ignoresSafeArea(.all, edges: .top)
@@ -65,19 +59,19 @@ struct SwiftDocApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("新建 DOCX 文档") {
+                Button(L10n.t("New Word Document", "新建 Word 文档")) {
                     _ = store.createNewDocx()
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
-                Button("打开文件...") {
+                Button(L10n.t("Open...", "打开文件...")) {
                     store.openFilePanel()
                 }
                 .keyboardShortcut("o", modifiers: .command)
 
-                Menu("最近打开") {
+                Menu(L10n.t("Open Recent", "最近打开")) {
                     if store.recentDocuments.isEmpty {
-                        Text("无历史记录")
+                        Text(L10n.t("No Recent Files", "无历史记录"))
                     } else {
                         ForEach(store.recentDocuments) { recent in
                             Button(recent.name) {
@@ -85,20 +79,20 @@ struct SwiftDocApp: App {
                             }
                         }
                         Divider()
-                        Button("清空历史记录") {
+                        Button(L10n.t("Clear History", "清空历史记录")) {
                             store.clearRecentDocuments()
                         }
                     }
                 }
 
-                Button("粘贴剪贴板图片") {
+                Button(L10n.t("Paste Image from Clipboard", "粘贴剪贴板图片")) {
                     _ = store.pasteImageFromClipboard()
                 }
                 .keyboardShortcut("v", modifiers: [.command, .shift])
 
                 Divider()
 
-                Button("关闭文档") {
+                Button(L10n.t("Close Document", "关闭文档")) {
                     store.closeSelectedDocument()
                 }
                 .keyboardShortcut("w", modifiers: .command)
@@ -106,13 +100,13 @@ struct SwiftDocApp: App {
             }
 
             CommandGroup(replacing: .saveItem) {
-                Button("保存") {
+                Button(L10n.t("Save", "保存")) {
                     _ = store.saveCurrentDocument()
                 }
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(store.selectedDocument == nil)
 
-                Button("另存为...") {
+                Button(L10n.t("Save As...", "另存为...")) {
                     _ = store.saveCurrentDocumentAs()
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
@@ -120,42 +114,59 @@ struct SwiftDocApp: App {
             }
 
             CommandGroup(replacing: .printItem) {
-                Button("打印...") {
+                Button(L10n.t("Print...", "打印...")) {
                     store.printCurrentDocument()
                 }
                 .keyboardShortcut("p", modifiers: .command)
                 .disabled(store.selectedDocument == nil)
             }
 
-            CommandMenu("文档") {
-                Button("命令面板...") {
+            CommandMenu(L10n.t("Document", "文档")) {
+                Button(L10n.t("Command Palette...", "命令面板...")) {
                     store.showCommandPalette.toggle()
                 }
                 .keyboardShortcut("k", modifiers: .command)
 
                 Divider()
 
-                Button("上一份文档") {
+                Button(L10n.t("Previous Document", "上一份文档")) {
                     store.selectNextDocument(offset: -1)
                 }
                 .keyboardShortcut("[", modifiers: .command)
 
-                Button("下一份文档") {
+                Button(L10n.t("Next Document", "下一份文档")) {
                     store.selectNextDocument(offset: 1)
                 }
                 .keyboardShortcut("]", modifiers: .command)
 
                 Divider()
 
-                Button("批量图片转 PDF...") {
+                Button(L10n.t("Batch Images to PDF...", "批量图片转 PDF...")) {
                     store.showImageToPDFSheet = true
                 }
                 .disabled(store.imageDocuments.isEmpty)
 
-                Button("合并所有 PDF...") {
+                Button(L10n.t("Merge All PDFs...", "合并所有 PDF...")) {
                     store.mergeAllPDFsWithSavePanel()
                 }
                 .disabled(store.pdfDocuments.count < 2)
+
+                Divider()
+
+                Menu(L10n.t("Language", "语言 / Language")) {
+                    ForEach(AppLanguage.allCases) { lang in
+                        Button {
+                            L10n.shared.language = lang
+                        } label: {
+                            HStack {
+                                Text(lang.displayName)
+                                if L10n.shared.language == lang {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -20,7 +20,7 @@ struct ImageToPDFSheet: View {
         VStack(spacing: 0) {
             // Header
             HStack {
-                Text("图片转 PDF")
+                Text(L10n.t("Images to PDF", "图片转 PDF"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(AppTheme.primaryText)
                 Spacer()
@@ -111,13 +111,13 @@ struct ImageToPDFSheet: View {
 
                 // Preset selector
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("纸张")
+                    Text(L10n.t("Paper Size", "纸张"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(AppTheme.secondaryText)
                     HStack(spacing: 2) {
                         ForEach(PDFPagePreset.allCases) { preset in
                             let active = store.imageToPDFOptions.preset == preset
-                            Button(preset.rawValue) {
+                            Button(preset.displayName) {
                                 store.imageToPDFOptions.preset = preset
                             }
                             .buttonStyle(.plain)
@@ -141,13 +141,13 @@ struct ImageToPDFSheet: View {
 
                 if store.imageToPDFOptions.preset != .fitImage {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("方向")
+                        Text(L10n.t("Orientation", "方向"))
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(AppTheme.secondaryText)
                         HStack(spacing: 2) {
                             ForEach(PDFOrientation.allCases) { orient in
                                 let active = store.imageToPDFOptions.orientation == orient
-                                Button(orient.rawValue) {
+                                Button(orient.displayName) {
                                     store.imageToPDFOptions.orientation = orient
                                 }
                                 .buttonStyle(.plain)
@@ -170,7 +170,7 @@ struct ImageToPDFSheet: View {
                     }
 
                     HStack {
-                        Text("边距")
+                        Text(L10n.t("Margin", "边距"))
                             .font(.system(size: 11.5))
                             .foregroundStyle(AppTheme.secondaryText)
                         Slider(value: $store.imageToPDFOptions.marginPoints, in: 0...72, step: 4)
@@ -183,7 +183,7 @@ struct ImageToPDFSheet: View {
                 }
 
                 HStack {
-                    Text("质量")
+                    Text(L10n.t("Quality", "质量"))
                         .font(.system(size: 11.5))
                         .foregroundStyle(AppTheme.secondaryText)
                     Slider(value: $store.imageToPDFOptions.jpegQuality, in: 0.4...1.0, step: 0.05)
@@ -202,10 +202,10 @@ struct ImageToPDFSheet: View {
             // Footer
             HStack(spacing: 8) {
                 Spacer()
-                EditorBarButton("取消") {
+                EditorBarButton(L10n.t("Cancel", "取消")) {
                     dismiss()
                 }
-                EditorBarButton("导出 PDF", isPrimary: true, isDisabled: activeOrderedIDs.isEmpty) {
+                EditorBarButton(L10n.t("Export PDF", "导出 PDF"), isPrimary: true, isDisabled: activeOrderedIDs.isEmpty) {
                     let idsToExport = activeOrderedIDs
                     dismiss()
                     store.convertImagesToPDFWithSavePanel(imageIDs: idsToExport)

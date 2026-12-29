@@ -56,9 +56,18 @@ struct WorkspaceDocument: Identifiable, Hashable, Sendable {
 enum PDFPagePreset: String, CaseIterable, Identifiable, Sendable {
     case a4 = "A4"
     case letter = "Letter"
-    case fitImage = "适应图片尺寸"
+    case fitImage = "fitImage"
 
     var id: String { rawValue }
+
+    @MainActor
+    var displayName: String {
+        switch self {
+        case .a4: return "A4"
+        case .letter: return "Letter"
+        case .fitImage: return L10n.t("Fit Image", "适应图片尺寸")
+        }
+    }
 
     var pointSize: CGSize? {
         switch self {
@@ -70,11 +79,20 @@ enum PDFPagePreset: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum PDFOrientation: String, CaseIterable, Identifiable, Sendable {
-    case auto = "自动匹配"
-    case portrait = "纵向"
-    case landscape = "横向"
+    case auto = "auto"
+    case portrait = "portrait"
+    case landscape = "landscape"
 
     var id: String { rawValue }
+
+    @MainActor
+    var displayName: String {
+        switch self {
+        case .auto: return L10n.t("Auto", "自动匹配")
+        case .portrait: return L10n.t("Portrait", "纵向")
+        case .landscape: return L10n.t("Landscape", "横向")
+        }
+    }
 }
 
 struct ImageToPDFOptions: Sendable {

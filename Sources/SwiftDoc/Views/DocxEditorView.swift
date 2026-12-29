@@ -206,7 +206,7 @@ struct DocxEditorView: View {
             HStack(spacing: 4) {
                 EditorBarButton(
                     systemImage: "arrow.uturn.backward",
-                    tooltip: "上一步 / 撤销 (⌘Z)",
+                    tooltip: L10n.t("Undo (⌘Z)", "上一步 / 撤销 (⌘Z)"),
                     isDisabled: !bridge.canUndo
                 ) {
                     bridge.undo()
@@ -214,7 +214,7 @@ struct DocxEditorView: View {
 
                 EditorBarButton(
                     systemImage: "arrow.uturn.forward",
-                    tooltip: "下一步 / 重做 (⇧⌘Z)",
+                    tooltip: L10n.t("Redo (⇧⌘Z)", "下一步 / 重做 (⇧⌘Z)"),
                     isDisabled: !bridge.canRedo
                 ) {
                     bridge.redo()
@@ -223,25 +223,25 @@ struct DocxEditorView: View {
                 HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
                 Menu {
-                    Button("正文") {
+                    Button(L10n.t("Body", "正文")) {
                         selectedFontSize = 14
                         bridge.applyParagraphStyle(fontSize: 14, bold: false)
                     }
-                    Button("标题 1") {
+                    Button(L10n.t("Heading 1", "标题 1")) {
                         selectedFontSize = 24
                         bridge.applyParagraphStyle(fontSize: 24, bold: true)
                     }
-                    Button("标题 2") {
+                    Button(L10n.t("Heading 2", "标题 2")) {
                         selectedFontSize = 19
                         bridge.applyParagraphStyle(fontSize: 19, bold: true)
                     }
-                    Button("标题 3") {
+                    Button(L10n.t("Heading 3", "标题 3")) {
                         selectedFontSize = 16
                         bridge.applyParagraphStyle(fontSize: 16, bold: true)
                     }
                 } label: {
                     HStack(spacing: 3) {
-                        Text("样式")
+                        Text(L10n.t("Style", "样式"))
                             .font(.system(size: 11.5))
                         Image(systemName: "chevron.down")
                             .font(.system(size: 8.5))
@@ -257,7 +257,7 @@ struct DocxEditorView: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .help("段落样式")
+                .help(L10n.t("Paragraph Style", "段落样式"))
 
                 Menu {
                     ForEach(fontSizes, id: \.self) { size in
@@ -286,60 +286,60 @@ struct DocxEditorView: View {
                 .fixedSize()
                 .help("字号")
 
-                EditorBarButton(systemImage: "bold", tooltip: "加粗 (⌘B)") {
+                EditorBarButton(systemImage: "bold", tooltip: L10n.t("Bold (⌘B)", "加粗 (⌘B)")) {
                     NSApp.sendAction(#selector(NSFontManager.addFontTrait(_:)), to: nil, from: boldSender)
                 }
 
-                EditorBarButton(systemImage: "italic", tooltip: "斜体 (⌘I)") {
+                EditorBarButton(systemImage: "italic", tooltip: L10n.t("Italic (⌘I)", "斜体 (⌘I)")) {
                     NSApp.sendAction(#selector(NSFontManager.addFontTrait(_:)), to: nil, from: italicSender)
                 }
 
-                EditorBarButton(systemImage: "underline", tooltip: "下划线 (⌘U)") {
+                EditorBarButton(systemImage: "underline", tooltip: L10n.t("Underline (⌘U)", "下划线 (⌘U)")) {
                     NSApp.sendAction(#selector(NSText.underline(_:)), to: nil, from: nil)
                 }
 
                 HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                EditorBarButton(systemImage: "text.alignleft", tooltip: "左对齐") {
+                EditorBarButton(systemImage: "text.alignleft", tooltip: L10n.t("Align Left", "左对齐")) {
                     NSApp.sendAction(#selector(NSText.alignLeft(_:)), to: nil, from: nil)
                 }
 
-                EditorBarButton(systemImage: "text.aligncenter", tooltip: "居中对齐") {
+                EditorBarButton(systemImage: "text.aligncenter", tooltip: L10n.t("Align Center", "居中对齐")) {
                     NSApp.sendAction(#selector(NSText.alignCenter(_:)), to: nil, from: nil)
                 }
 
-                EditorBarButton(systemImage: "text.alignright", tooltip: "右对齐") {
+                EditorBarButton(systemImage: "text.alignright", tooltip: L10n.t("Align Right", "右对齐")) {
                     NSApp.sendAction(#selector(NSText.alignRight(_:)), to: nil, from: nil)
                 }
 
                 HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                EditorBarButton(systemImage: "list.bullet", tooltip: "无序列表") {
+                EditorBarButton(systemImage: "list.bullet", tooltip: L10n.t("Bulleted List", "无序列表")) {
                     bridge.toggleBulletOnCurrentLine()
                 }
 
-                EditorBarButton(systemImage: "photo.badge.plus", tooltip: "插入图片") {
+                EditorBarButton(systemImage: "photo.badge.plus", tooltip: L10n.t("Insert Image", "插入图片")) {
                     bridge.insertImageFromPanel()
                 }
 
-                EditorBarButton(systemImage: "magnifyingglass", tooltip: "查找替换 (⌘F)") {
+                EditorBarButton(systemImage: "magnifyingglass", tooltip: L10n.t("Find & Replace (⌘F)", "查找替换 (⌘F)")) {
                     bridge.openFindBar()
                 }
                 .keyboardShortcut("f", modifiers: .command)
 
-                EditorBarButton("PDF", systemImage: "doc.richtext", tooltip: "导出为 PDF") {
+                EditorBarButton("PDF", systemImage: "doc.richtext", tooltip: L10n.t("Export as PDF", "导出为 PDF")) {
                     store.exportSelectedDocxToPDF()
                 }
 
-                EditorBarButton(systemImage: "printer", tooltip: "打印 (⌘P)") {
+                EditorBarButton(systemImage: "printer", tooltip: L10n.t("Print (⌘P)", "打印 (⌘P)")) {
                     store.printCurrentDocument()
                 }
 
                 Menu {
-                    Button("另存为... (⇧⌘S)") {
+                    Button(L10n.t("Save As... (⇧⌘S)", "另存为... (⇧⌘S)")) {
                         _ = store.saveCurrentDocumentAs()
                     }
-                    Button("字体面板") {
+                    Button(L10n.t("Font Panel", "字体面板")) {
                         NSFontManager.shared.orderFrontFontPanel(nil)
                     }
                 } label: {
@@ -359,7 +359,7 @@ struct DocxEditorView: View {
 
                 Spacer()
 
-                Text("\(currentAttributedText.string.count) 字")
+                Text(L10n.t("\(currentAttributedText.string.count) chars", "\(currentAttributedText.string.count) 字"))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(AppTheme.secondaryText)
             }

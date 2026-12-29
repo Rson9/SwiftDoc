@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 enum AppTheme {
-    // Warm off-white / paper palette (米白极简色系)
+    // Warm off-white / paper palette
     static let windowBg = Color(red: 0.965, green: 0.957, blue: 0.937)       // #F6F4EF
     static let sidebarBg = Color(red: 0.945, green: 0.937, blue: 0.914)      // #F1EFE9
     static let paperBg = Color(red: 0.996, green: 0.992, blue: 0.980)        // #FEFDF9
@@ -235,9 +235,9 @@ struct NativeShareButton: NSViewRepresentable {
         let button = NSButton()
         button.bezelStyle = .regularSquare
         button.isBordered = false
-        button.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: "分享")
+        button.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: L10n.t("Share", "分享"))
         button.contentTintColor = AppTheme.nsPrimaryText
-        button.toolTip = "分享（隔空投送 / 微信 / 邮件等）"
+        button.toolTip = L10n.t("Share (AirDrop / Mail / Messages)", "分享（隔空投送 / 微信 / 邮件等）")
         button.target = context.coordinator
         button.action = #selector(Coordinator.showPicker(_:))
         return button

@@ -21,14 +21,14 @@
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>CFBundleDevelopmentRegion</key>
-    <string>zh-Hans</string>
+    <string>en</string>
     <key>CFBundleAllowMixedLocalizations</key>
     <true/>
     <key>CFBundleLocalizations</key>
     <array>
+        <string>en</string>
         <string>zh-Hans</string>
         <string>zh_CN</string>
-        <string>en</string>
     </array>
     <key>NSHighResolutionCapable</key>
     <true/>

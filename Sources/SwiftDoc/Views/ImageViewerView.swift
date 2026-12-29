@@ -27,22 +27,22 @@ struct ImageViewerView: View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
                 if isCropping {
-                    Text("拖选裁剪区域")
+                    Text(L10n.t("Drag to select crop area", "拖选裁剪区域"))
                         .font(.system(size: 11.5))
                         .foregroundStyle(AppTheme.secondaryText)
                         .padding(.horizontal, 4)
 
-                    EditorBarButton("应用裁剪", systemImage: "checkmark", isPrimary: true) {
+                    EditorBarButton(L10n.t("Apply Crop", "应用裁剪"), systemImage: "checkmark", isPrimary: true) {
                         store.cropSelectedImage(normalizedTopLeftRect: cropRectNormalized)
                         isCropping = false
                         resetView()
                     }
 
-                    EditorBarButton("取消", systemImage: "xmark") {
+                    EditorBarButton(L10n.t("Cancel", "取消"), systemImage: "xmark") {
                         isCropping = false
                     }
                 } else {
-                    EditorBarButton(systemImage: "hand.raised", tooltip: "手型拖拽", isPrimary: isHandToolActive) {
+                    EditorBarButton(systemImage: "hand.raised", tooltip: L10n.t("Hand Tool", "手型拖拽"), isPrimary: isHandToolActive) {
                         isHandToolActive.toggle()
                     }
 
@@ -50,7 +50,7 @@ struct ImageViewerView: View {
 
                     EditorBarButton(
                         systemImage: "arrow.uturn.backward",
-                        tooltip: "上一步 / 撤销 (⌘Z)",
+                        tooltip: L10n.t("Undo (⌘Z)", "上一步 / 撤销 (⌘Z)"),
                         isDisabled: !store.canUndoImage(document.id)
                     ) {
                         store.undoSelectedImage()
@@ -59,7 +59,7 @@ struct ImageViewerView: View {
 
                     EditorBarButton(
                         systemImage: "arrow.uturn.forward",
-                        tooltip: "下一步 / 重做 (⇧⌘Z)",
+                        tooltip: L10n.t("Redo (⇧⌘Z)", "下一步 / 重做 (⇧⌘Z)"),
                         isDisabled: !store.canRedoImage(document.id)
                     ) {
                         store.redoSelectedImage()
@@ -68,28 +68,28 @@ struct ImageViewerView: View {
 
                     HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                    EditorBarButton(systemImage: "minus.magnifyingglass", tooltip: "缩小 (⌘- / ⌘+滚轮)") {
+                    EditorBarButton(systemImage: "minus.magnifyingglass", tooltip: L10n.t("Zoom Out (⌘-)", "缩小 (⌘- / ⌘+滚轮)")) {
                         zoomOut()
                     }
                     .keyboardShortcut("-", modifiers: .command)
 
-                    EditorBarButton("\(Int(store.imageZoom * 100))%", tooltip: "适应窗口 (⌘0)") {
+                    EditorBarButton("\(Int(store.imageZoom * 100))%", tooltip: L10n.t("Fit Window (⌘0)", "适应窗口 (⌘0)")) {
                         resetView()
                     }
                     .keyboardShortcut("0", modifiers: .command)
 
-                    EditorBarButton(systemImage: "plus.magnifyingglass", tooltip: "放大 (⌘+ / ⌘+滚轮)") {
+                    EditorBarButton(systemImage: "plus.magnifyingglass", tooltip: L10n.t("Zoom In (⌘+)", "放大 (⌘+ / ⌘+滚轮)")) {
                         zoomIn()
                     }
                     .keyboardShortcut("=", modifiers: .command)
 
                     HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                    EditorBarButton(systemImage: "rotate.right", tooltip: "顺时针旋转 90°") {
+                    EditorBarButton(systemImage: "rotate.right", tooltip: L10n.t("Rotate 90°", "顺时针旋转 90°")) {
                         store.rotateSelectedImage(by: 90)
                     }
 
-                    EditorBarButton(systemImage: "crop", tooltip: "裁剪图片") {
+                    EditorBarButton(systemImage: "crop", tooltip: L10n.t("Crop Image", "裁剪图片")) {
                         resetView()
                         cropRectNormalized = CGRect(x: 0.1, y: 0.1, width: 0.8, height: 0.8)
                         isCropping = true
@@ -97,14 +97,14 @@ struct ImageViewerView: View {
 
                     HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                    EditorBarButton("转 PDF", systemImage: "doc.richtext", tooltip: "此图转为 PDF", isPrimary: true) {
+                    EditorBarButton(L10n.t("To PDF", "转 PDF"), systemImage: "doc.richtext", tooltip: L10n.t("Convert to PDF", "此图转为 PDF"), isPrimary: true) {
                         store.convertImagesToPDFWithSavePanel(imageIDs: [document.id])
                     }
 
                     EditorBarButton(
                         "OCR",
                         systemImage: "text.viewfinder",
-                        tooltip: "本地离线文字识别",
+                        tooltip: L10n.t("Offline OCR (Vision)", "本地离线文字识别"),
                         isDisabled: store.isOCRWorking
                     ) {
                         Task {
@@ -115,19 +115,19 @@ struct ImageViewerView: View {
                         }
                     }
 
-                    EditorBarButton(systemImage: "printer", tooltip: "打印 (⌘P)") {
+                    EditorBarButton(systemImage: "printer", tooltip: L10n.t("Print (⌘P)", "打印 (⌘P)")) {
                         store.printCurrentDocument()
                     }
 
                     Menu {
-                        Section("编辑") {
-                            Button("逆时针旋转 90°") {
+                        Section(L10n.t("Edit", "编辑")) {
+                            Button(L10n.t("Rotate Counterclockwise 90°", "逆时针旋转 90°")) {
                                 store.rotateSelectedImage(by: -90)
                             }
-                            Button("水平翻转") {
+                            Button(L10n.t("Flip Horizontal", "水平翻转")) {
                                 store.flipSelectedImage(horizontal: true)
                             }
-                            Button("调整尺寸...") {
+                            Button(L10n.t("Resize...", "调整尺寸...")) {
                                 if let img = loadedImage {
                                     resizeWidthText = "\(Int(img.size.width))"
                                 }
@@ -135,11 +135,11 @@ struct ImageViewerView: View {
                             }
                         }
 
-                        Section("快捷操作") {
-                            Button("复制图片到剪贴板") {
+                        Section(L10n.t("Actions", "快捷操作")) {
+                            Button(L10n.t("Copy Image to Clipboard", "复制图片到剪贴板")) {
                                 store.copySelectedImageToClipboard()
                             }
-                            Button("批量图片转 PDF (\(store.imageDocuments.count) 张)...") {
+                            Button(L10n.t("Batch Images to PDF (\(store.imageDocuments.count))...", "批量图片转 PDF (\(store.imageDocuments.count) 张)...")) {
                                 store.showImageToPDFSheet = true
                             }
                         }

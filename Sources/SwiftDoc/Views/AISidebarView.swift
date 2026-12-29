@@ -19,7 +19,7 @@ struct AISidebarView: View {
                 Spacer()
 
                 if !store.chatMessages.isEmpty {
-                    EditorBarButton(systemImage: "trash", tooltip: "清空对话") {
+                    EditorBarButton(systemImage: "trash", tooltip: L10n.t("Clear Chat", "清空对话")) {
                         store.chatMessages.removeAll()
                     }
                 }
@@ -41,7 +41,7 @@ struct AISidebarView: View {
                     .background(AppTheme.surfaceHover.opacity(0.6), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .help("模型配置")
+                .help(L10n.t("AI Settings", "模型配置"))
             }
             .padding(.horizontal, 12)
             .frame(height: 33)
@@ -81,23 +81,35 @@ struct AISidebarView: View {
             // Compact quick triggers + composer
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    quickLink("图转 PDF") {
-                        store.sendUserMessage("请把当前工作区里的所有图片按 A4 自动方向合并转成一个 PDF")
+                    quickLink(L10n.t("To PDF", "图转 PDF")) {
+                        store.sendUserMessage(L10n.t(
+                            "Merge all open images in the workspace into an A4 PDF with auto orientation.",
+                            "请把当前工作区里的所有图片按 A4 自动方向合并转成一个 PDF"
+                        ))
                     }
                     quickLink("OCR") {
-                        store.sendUserMessage("请先对当前文档执行 OCR 提取文字，然后帮我总结核心要点")
+                        store.sendUserMessage(L10n.t(
+                            "Run OCR on the current document and summarize the key points.",
+                            "请先对当前文档执行 OCR 提取文字，然后帮我总结核心要点"
+                        ))
                     }
-                    quickLink("写 Word") {
-                        store.sendUserMessage("请提取当前文档内容，整理成结构化摘要，并新建一个 DOCX 文档保存")
+                    quickLink(L10n.t("To Word", "写 Word")) {
+                        store.sendUserMessage(L10n.t(
+                            "Extract the current document content, write a structured summary, and save it in a new DOCX.",
+                            "请提取当前文档内容，整理成结构化摘要，并新建一个 DOCX 文档保存"
+                        ))
                     }
-                    quickLink("打印") {
-                        store.sendUserMessage("请帮我打印当前选中的文件")
+                    quickLink(L10n.t("Print", "打印")) {
+                        store.sendUserMessage(L10n.t(
+                            "Print the currently selected document.",
+                            "请帮我打印当前选中的文件"
+                        ))
                     }
                     Spacer(minLength: 0)
                 }
 
                 HStack(alignment: .bottom, spacing: 6) {
-                    TextField("输入指令...", text: $inputText, axis: .vertical)
+                    TextField(L10n.t("Ask AI or run a command...", "输入指令..."), text: $inputText, axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
                         .foregroundStyle(AppTheme.primaryText)
@@ -266,7 +278,7 @@ struct AISettingsSheet: View {
         VStack(spacing: 0) {
             // Header
             HStack {
-                Text("AI 配置")
+                Text(L10n.t("AI Settings", "AI 配置"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(AppTheme.primaryText)
                 Spacer()
@@ -305,10 +317,10 @@ struct AISettingsSheet: View {
             // Footer
             HStack(spacing: 8) {
                 Spacer()
-                EditorBarButton("取消") {
+                EditorBarButton(L10n.t("Cancel", "取消")) {
                     dismiss()
                 }
-                EditorBarButton("保存", isPrimary: true) {
+                EditorBarButton(L10n.t("Save", "保存"), isPrimary: true) {
                     store.aiConfig.save()
                     dismiss()
                 }

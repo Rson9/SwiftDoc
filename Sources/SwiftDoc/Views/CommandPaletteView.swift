@@ -19,52 +19,52 @@ struct CommandPaletteView: View {
 
     private var allCommands: [PaletteCommand] {
         var list: [PaletteCommand] = [
-            PaletteCommand(id: "open", title: "打开文件", category: "文件", icon: "folder", shortcut: "⌘O") {
+            PaletteCommand(id: "open", title: L10n.t("Open File", "打开文件"), category: L10n.t("File", "文件"), icon: "folder", shortcut: "⌘O") {
                 store.openFilePanel()
             },
-            PaletteCommand(id: "new_docx", title: "新建 Word 文档", category: "文件", icon: "doc.badge.plus", shortcut: "⌘N") {
+            PaletteCommand(id: "new_docx", title: L10n.t("New Word Document", "新建 Word 文档"), category: L10n.t("File", "文件"), icon: "doc.badge.plus", shortcut: "⌘N") {
                 _ = store.createNewDocx()
             },
-            PaletteCommand(id: "paste_img", title: "粘贴剪贴板图片", category: "文件", icon: "doc.on.clipboard", shortcut: "⇧⌘V") {
+            PaletteCommand(id: "paste_img", title: L10n.t("Paste Image from Clipboard", "粘贴剪贴板图片"), category: L10n.t("File", "文件"), icon: "doc.on.clipboard", shortcut: "⇧⌘V") {
                 _ = store.pasteImageFromClipboard()
             }
         ]
 
         if let doc = store.selectedDocument {
-            list.append(PaletteCommand(id: "save", title: "保存当前文档", category: "文件", icon: "square.and.arrow.down", shortcut: "⌘S") {
+            list.append(PaletteCommand(id: "save", title: L10n.t("Save Current Document", "保存当前文档"), category: L10n.t("File", "文件"), icon: "square.and.arrow.down", shortcut: "⌘S") {
                 _ = store.saveCurrentDocument()
             })
-            list.append(PaletteCommand(id: "save_as", title: "另存为...", category: "文件", icon: "square.and.arrow.down.on.square", shortcut: "⇧⌘S") {
+            list.append(PaletteCommand(id: "save_as", title: L10n.t("Save As...", "另存为..."), category: L10n.t("File", "文件"), icon: "square.and.arrow.down.on.square", shortcut: "⇧⌘S") {
                 _ = store.saveCurrentDocumentAs()
             })
-            list.append(PaletteCommand(id: "share", title: "分享当前文档...", category: "文件", icon: "square.and.arrow.up", shortcut: nil) {
+            list.append(PaletteCommand(id: "share", title: L10n.t("Share Current Document...", "分享当前文档..."), category: L10n.t("File", "文件"), icon: "square.and.arrow.up", shortcut: nil) {
                 store.presentSystemShareSheet(for: doc)
             })
-            list.append(PaletteCommand(id: "print", title: "打印当前文档", category: "文件", icon: "printer", shortcut: "⌘P") {
+            list.append(PaletteCommand(id: "print", title: L10n.t("Print Current Document", "打印当前文档"), category: L10n.t("File", "文件"), icon: "printer", shortcut: "⌘P") {
                 store.printCurrentDocument()
             })
-            list.append(PaletteCommand(id: "close", title: "关闭当前文档", category: "文件", icon: "xmark", shortcut: "⌘W") {
+            list.append(PaletteCommand(id: "close", title: L10n.t("Close Current Document", "关闭当前文档"), category: L10n.t("File", "文件"), icon: "xmark", shortcut: "⌘W") {
                 store.closeSelectedDocument()
             })
 
             switch doc.kind {
             case .image:
-                list.append(PaletteCommand(id: "img_rot_r", title: "顺时针旋转 90°", category: "图片", icon: "rotate.right", shortcut: nil) {
+                list.append(PaletteCommand(id: "img_rot_r", title: L10n.t("Rotate Clockwise 90°", "顺时针旋转 90°"), category: L10n.t("Image", "图片"), icon: "rotate.right", shortcut: nil) {
                     store.rotateSelectedImage(by: 90)
                 })
-                list.append(PaletteCommand(id: "img_rot_l", title: "逆时针旋转 90°", category: "图片", icon: "rotate.left", shortcut: nil) {
+                list.append(PaletteCommand(id: "img_rot_l", title: L10n.t("Rotate Counterclockwise 90°", "逆时针旋转 90°"), category: L10n.t("Image", "图片"), icon: "rotate.left", shortcut: nil) {
                     store.rotateSelectedImage(by: -90)
                 })
-                list.append(PaletteCommand(id: "img_flip", title: "水平翻转图片", category: "图片", icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", shortcut: nil) {
+                list.append(PaletteCommand(id: "img_flip", title: L10n.t("Flip Horizontal", "水平翻转图片"), category: L10n.t("Image", "图片"), icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", shortcut: nil) {
                     store.flipSelectedImage(horizontal: true)
                 })
-                list.append(PaletteCommand(id: "img_copy", title: "复制图片到剪贴板", category: "图片", icon: "doc.on.doc", shortcut: nil) {
+                list.append(PaletteCommand(id: "img_copy", title: L10n.t("Copy Image to Clipboard", "复制图片到剪贴板"), category: L10n.t("Image", "图片"), icon: "doc.on.doc", shortcut: nil) {
                     store.copySelectedImageToClipboard()
                 })
-                list.append(PaletteCommand(id: "img_pdf", title: "此图转为 PDF", category: "图片", icon: "doc.richtext", shortcut: nil) {
+                list.append(PaletteCommand(id: "img_pdf", title: L10n.t("Convert Image to PDF", "此图转为 PDF"), category: L10n.t("Image", "图片"), icon: "doc.richtext", shortcut: nil) {
                     store.convertImagesToPDFWithSavePanel(imageIDs: [doc.id])
                 })
-                list.append(PaletteCommand(id: "img_ocr", title: "离线 OCR 识别图片文字", category: "AI", icon: "text.viewfinder", shortcut: nil) {
+                list.append(PaletteCommand(id: "img_ocr", title: L10n.t("Offline OCR (Vision)", "离线 OCR 识别图片文字"), category: "AI", icon: "text.viewfinder", shortcut: nil) {
                     Task {
                         let text = await store.runOCROnSelectedDocument()
                         store.chatMessages.append(ChatMessage(role: .tool, content: text, toolName: "OCR"))
@@ -72,48 +72,47 @@ struct CommandPaletteView: View {
                 })
 
             case .pdf:
-                list.append(PaletteCommand(id: "pdf_word", title: "PDF 转为 Word (DOCX)", category: "PDF", icon: "doc.text", shortcut: nil) {
+                list.append(PaletteCommand(id: "pdf_word", title: L10n.t("Convert PDF to Word (DOCX)", "PDF 转为 Word (DOCX)"), category: "PDF", icon: "doc.text", shortcut: nil) {
                     Task { await store.convertSelectedPDFToDocx() }
                 })
-                list.append(PaletteCommand(id: "pdf_png", title: "PDF 导出为 PNG 图片", category: "PDF", icon: "photo.stack", shortcut: nil) {
+                list.append(PaletteCommand(id: "pdf_png", title: L10n.t("Export PDF as PNG Images", "PDF 导出为 PNG 图片"), category: "PDF", icon: "photo.stack", shortcut: nil) {
                     store.exportSelectedPDFToImages()
                 })
-                list.append(PaletteCommand(id: "pdf_ocr", title: "PDF 提取全文 / 离线 OCR", category: "AI", icon: "text.viewfinder", shortcut: nil) {
+                list.append(PaletteCommand(id: "pdf_ocr", title: L10n.t("Extract Text / Offline OCR", "PDF 提取全文 / 离线 OCR"), category: "AI", icon: "text.viewfinder", shortcut: nil) {
                     Task {
                         let text = await store.runOCROnSelectedDocument()
                         store.chatMessages.append(ChatMessage(role: .tool, content: text, toolName: "OCR"))
                     }
                 })
-                list.append(PaletteCommand(id: "pdf_sum", title: "AI 总结当前 PDF", category: "AI", icon: "sparkles", shortcut: nil) {
-                    store.sendUserMessage("请先提取当前 PDF 的文字内容，然后帮我总结核心要点")
+                list.append(PaletteCommand(id: "pdf_sum", title: L10n.t("AI Summarize Current PDF", "AI 总结当前 PDF"), category: "AI", icon: "sparkles", shortcut: nil) {
+                    store.sendUserMessage(L10n.t("Extract text from the current PDF and summarize key points.", "请先提取当前 PDF 的文字内容，然后帮我总结核心要点"))
                 })
 
             case .docx:
-                list.append(PaletteCommand(id: "docx_pdf", title: "Word 导出为 PDF", category: "Word", icon: "doc.richtext", shortcut: nil) {
+                list.append(PaletteCommand(id: "docx_pdf", title: L10n.t("Export Word as PDF", "Word 导出为 PDF"), category: "Word", icon: "doc.richtext", shortcut: nil) {
                     store.exportSelectedDocxToPDF()
                 })
             }
         }
 
         if !store.imageDocuments.isEmpty {
-            list.append(PaletteCommand(id: "batch_img_pdf", title: "批量图片转 PDF (\(store.imageDocuments.count) 张)", category: "批量", icon: "doc.richtext", shortcut: nil) {
+            list.append(PaletteCommand(id: "batch_img_pdf", title: L10n.t("Batch Images to PDF (\(store.imageDocuments.count))", "批量图片转 PDF (\(store.imageDocuments.count) 张)"), category: L10n.t("Batch", "批量"), icon: "doc.richtext", shortcut: nil) {
                 store.showImageToPDFSheet = true
             })
         }
 
         if store.pdfDocuments.count >= 2 {
-            list.append(PaletteCommand(id: "merge_pdfs", title: "合并所有已打开 PDF (\(store.pdfDocuments.count) 份)", category: "批量", icon: "doc.on.doc", shortcut: nil) {
+            list.append(PaletteCommand(id: "merge_pdfs", title: L10n.t("Merge All Open PDFs (\(store.pdfDocuments.count))", "合并所有已打开 PDF (\(store.pdfDocuments.count) 份)"), category: L10n.t("Batch", "批量"), icon: "doc.on.doc", shortcut: nil) {
                 store.mergeAllPDFsWithSavePanel()
             })
         }
 
-        list.append(PaletteCommand(id: "ai_config", title: "AI 模型与 API Key 配置", category: "设置", icon: "slider.horizontal.3", shortcut: nil) {
+        list.append(PaletteCommand(id: "ai_config", title: L10n.t("AI Model & API Key Settings", "AI 模型与 API Key 配置"), category: L10n.t("Settings", "设置"), icon: "slider.horizontal.3", shortcut: nil) {
             store.showAISettings = true
         })
 
-        // Switch to any open document
         for doc in store.documents where doc.id != store.selectedDocumentID {
-            list.append(PaletteCommand(id: "switch_\(doc.id.uuidString)", title: "切换到：\(doc.name)", category: "切换", icon: AppTheme.iconName(for: doc.kind), shortcut: nil) {
+            list.append(PaletteCommand(id: "switch_\(doc.id.uuidString)", title: L10n.t("Switch to: \(doc.name)", "切换到：\(doc.name)"), category: L10n.t("Switch", "切换"), icon: AppTheme.iconName(for: doc.kind), shortcut: nil) {
                 store.selectedDocumentID = doc.id
                 store.imageZoom = 1.0
             })
@@ -145,7 +144,7 @@ struct CommandPaletteView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 13))
                         .foregroundStyle(AppTheme.secondaryText)
-                    TextField("输入命令或文件名...", text: $query)
+                    TextField(L10n.t("Type a command or filename...", "输入命令或文件名..."), text: $query)
                         .textFieldStyle(.plain)
                         .font(.system(size: 13.5))
                         .foregroundStyle(AppTheme.primaryText)

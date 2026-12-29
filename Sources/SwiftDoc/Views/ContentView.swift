@@ -3,12 +3,22 @@ import AppKit
 import UniformTypeIdentifiers
 
 enum SidebarFilter: String, CaseIterable, Identifiable {
-    case all = "全部"
-    case image = "图片"
-    case pdf = "PDF"
-    case docx = "DOCX"
+    case all = "all"
+    case image = "image"
+    case pdf = "pdf"
+    case docx = "docx"
 
     var id: String { rawValue }
+
+    @MainActor
+    var displayName: String {
+        switch self {
+        case .all: return L10n.t("All", "全部")
+        case .image: return L10n.t("Images", "图片")
+        case .pdf: return "PDF"
+        case .docx: return "DOCX"
+        }
+    }
 }
 
 struct ContentView: View {
@@ -149,7 +159,7 @@ struct ContentView: View {
             HStack(spacing: 4) {
                 Color.clear.frame(width: 72, height: 1)
 
-                EditorBarButton(systemImage: "sidebar.left", tooltip: "文件栏 (⌥⌘S)", isPrimary: showLeftSidebar) {
+                EditorBarButton(systemImage: "sidebar.left", tooltip: L10n.t("Sidebar (⌥⌘S)", "文件栏 (⌥⌘S)"), isPrimary: showLeftSidebar) {
                     withAnimation(.easeInOut(duration: 0.14)) {
                         showLeftSidebar.toggle()
                     }
@@ -158,19 +168,19 @@ struct ContentView: View {
 
                 HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 2)
 
-                EditorBarButton("打开", systemImage: "folder", tooltip: "打开文件 (⌘O)") {
+                EditorBarButton(L10n.t("Open", "打开"), systemImage: "folder", tooltip: L10n.t("Open File (⌘O)", "打开文件 (⌘O)")) {
                     store.openFilePanel()
                 }
 
-                EditorBarButton("新建", systemImage: "doc.badge.plus", tooltip: "新建 Word 文档 (⌘N)") {
+                EditorBarButton(L10n.t("New", "新建"), systemImage: "doc.badge.plus", tooltip: L10n.t("New Word Document (⌘N)", "新建 Word 文档 (⌘N)")) {
                     _ = store.createNewDocx()
                 }
 
-                EditorBarButton(systemImage: "doc.on.clipboard", tooltip: "粘贴剪贴板图片 (⇧⌘V)") {
+                EditorBarButton(systemImage: "doc.on.clipboard", tooltip: L10n.t("Paste Clipboard Image (⇧⌘V)", "粘贴剪贴板图片 (⇧⌘V)")) {
                     _ = store.pasteImageFromClipboard()
                 }
 
-                EditorBarButton(systemImage: "command", tooltip: "命令面板 (⌘K)") {
+                EditorBarButton(systemImage: "command", tooltip: L10n.t("Command Palette (⌘K)", "命令面板 (⌘K)")) {
                     store.showCommandPalette.toggle()
                 }
 
@@ -187,20 +197,20 @@ struct ContentView: View {
 
                     EditorBarButton(
                         systemImage: "square.and.arrow.down",
-                        tooltip: "保存 (⌘S)",
+                        tooltip: L10n.t("Save (⌘S)", "保存 (⌘S)"),
                         isPrimary: doc.isDirty || doc.isUntitled
                     ) {
                         _ = store.saveCurrentDocument()
                     }
 
-                    EditorBarButton(systemImage: "xmark", tooltip: "关闭文档 (⌘W)") {
+                    EditorBarButton(systemImage: "xmark", tooltip: L10n.t("Close Document (⌘W)", "关闭文档 (⌘W)")) {
                         store.closeSelectedDocument()
                     }
 
                     HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 2)
                 }
 
-                EditorBarButton(systemImage: "sidebar.right", tooltip: "AI 助手面板", isPrimary: showRightAISidebar) {
+                EditorBarButton(systemImage: "sidebar.right", tooltip: L10n.t("AI Assistant", "AI 助手面板"), isPrimary: showRightAISidebar) {
                     withAnimation(.easeInOut(duration: 0.14)) {
                         showRightAISidebar.toggle()
                     }
@@ -213,7 +223,7 @@ struct ContentView: View {
                 if let doc = store.selectedDocument {
                     HStack(spacing: 2) {
                         if store.documents.count > 1 {
-                            EditorBarButton(systemImage: "chevron.left", tooltip: "上一份文档 (⌘[)") {
+                            EditorBarButton(systemImage: "chevron.left", tooltip: L10n.t("Previous Document (⌘[)", "上一份文档 (⌘[)")) {
                                 store.selectNextDocument(offset: -1)
                             }
                         }
@@ -265,7 +275,7 @@ struct ContentView: View {
                         }
 
                         if store.documents.count > 1 {
-                            EditorBarButton(systemImage: "chevron.right", tooltip: "下一份文档 (⌘])") {
+                            EditorBarButton(systemImage: "chevron.right", tooltip: L10n.t("Next Document (⌘])", "下一份文档 (⌘])")) {
                                 store.selectNextDocument(offset: 1)
                             }
                         }
@@ -290,7 +300,7 @@ struct ContentView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 11))
                     .foregroundStyle(AppTheme.tertiaryText)
-                TextField("搜索", text: $searchText)
+                TextField(L10n.t("Search", "搜索"), text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 12))
                 if !searchText.isEmpty {
@@ -317,7 +327,7 @@ struct ContentView: View {
             HStack(spacing: 2) {
                 ForEach(SidebarFilter.allCases) { filter in
                     let active = sidebarFilter == filter
-                    Button(filter.rawValue) {
+                    Button(filter.displayName) {
                         sidebarFilter = filter
                     }
                     .buttonStyle(.plain)
@@ -361,7 +371,7 @@ struct ContentView: View {
             if !store.imageDocuments.isEmpty {
                 HairlineDivider()
                 HStack {
-                    EditorBarButton("图转 PDF (\(store.imageDocuments.count))", systemImage: "doc.richtext") {
+                    EditorBarButton(L10n.t("To PDF (\(store.imageDocuments.count))", "图转 PDF (\(store.imageDocuments.count))"), systemImage: "doc.richtext") {
                         store.showImageToPDFSheet = true
                     }
                     Spacer()
@@ -470,21 +480,20 @@ struct ContentView: View {
         VStack(spacing: 0) {
             // Header
             HStack(spacing: 6) {
-                Text("已打开")
+                Text(L10n.t("Open Files", "已打开"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppTheme.primaryText)
                 Text("\(store.documents.count)")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(AppTheme.secondaryText)
                 Spacer()
-                EditorBarButton(systemImage: "plus") {
+                EditorBarButton(systemImage: "plus", tooltip: L10n.t("Open More", "打开更多文件")) {
                     showDocumentSwitcher = false
                     store.openFilePanel()
                 }
-                .help("打开更多文件")
 
                 if !store.documents.isEmpty {
-                    EditorBarButton("全部关闭") {
+                    EditorBarButton(L10n.t("Close All", "全部关闭")) {
                         showDocumentSwitcher = false
                         store.closeAllDocuments()
                     }
@@ -632,13 +641,13 @@ struct ContentView: View {
                 .foregroundStyle(AppTheme.tertiaryText)
 
             VStack(spacing: 8) {
-                shortcutRow(title: "打开文件", shortcut: "⌘O") {
+                shortcutRow(title: L10n.t("Open File", "打开文件"), shortcut: "⌘O") {
                     store.openFilePanel()
                 }
-                shortcutRow(title: "新建文档", shortcut: "⌘N") {
+                shortcutRow(title: L10n.t("New Document", "新建文档"), shortcut: "⌘N") {
                     _ = store.createNewDocx()
                 }
-                shortcutRow(title: "图转 PDF", shortcut: "PDF") {
+                shortcutRow(title: L10n.t("Images to PDF", "图转 PDF"), shortcut: "PDF") {
                     if store.imageDocuments.isEmpty {
                         store.openFilePanel()
                     } else {
@@ -651,11 +660,11 @@ struct ContentView: View {
             if !store.recentDocuments.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("最近")
+                        Text(L10n.t("Recent", "最近"))
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(AppTheme.tertiaryText)
                         Spacer()
-                        Button("清空") {
+                        Button(L10n.t("Clear", "清空")) {
                             store.clearRecentDocuments()
                         }
                         .buttonStyle(.plain)

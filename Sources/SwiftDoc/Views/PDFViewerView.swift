@@ -320,7 +320,7 @@ struct PDFViewerView: View {
         VStack(spacing: 0) {
             // Action bar
             HStack(spacing: 4) {
-                EditorBarButton(systemImage: "sidebar.left", tooltip: "页面缩略图", isPrimary: showThumbnails) {
+                EditorBarButton(systemImage: "sidebar.left", tooltip: L10n.t("Thumbnails", "页面缩略图"), isPrimary: showThumbnails) {
                     showThumbnails.toggle()
                 }
 
@@ -328,7 +328,7 @@ struct PDFViewerView: View {
 
                 EditorBarButton(
                     systemImage: "arrow.uturn.backward",
-                    tooltip: "上一步 / 撤销 (⌘Z)",
+                    tooltip: L10n.t("Undo (⌘Z)", "上一步 / 撤销 (⌘Z)"),
                     isDisabled: !store.canUndoPDF(document.id)
                 ) {
                     store.undoSelectedPDF()
@@ -337,7 +337,7 @@ struct PDFViewerView: View {
 
                 EditorBarButton(
                     systemImage: "arrow.uturn.forward",
-                    tooltip: "下一步 / 重做 (⇧⌘Z)",
+                    tooltip: L10n.t("Redo (⇧⌘Z)", "下一步 / 重做 (⇧⌘Z)"),
                     isDisabled: !store.canRedoPDF(document.id)
                 ) {
                     store.redoSelectedPDF()
@@ -346,34 +346,34 @@ struct PDFViewerView: View {
 
                 HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                EditorBarButton(systemImage: "character.cursor.ibeam", tooltip: "文本选择工具", isPrimary: !isHandMode) {
+                EditorBarButton(systemImage: "character.cursor.ibeam", tooltip: L10n.t("Select Text", "文本选择工具"), isPrimary: !isHandMode) {
                     isHandMode = false
                 }
 
-                EditorBarButton(systemImage: "hand.raised", tooltip: "手型拖拽工具", isPrimary: isHandMode) {
+                EditorBarButton(systemImage: "hand.raised", tooltip: L10n.t("Hand Tool", "手型拖拽工具"), isPrimary: isHandMode) {
                     isHandMode = true
                 }
 
                 HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                EditorBarButton(systemImage: "minus.magnifyingglass", tooltip: "缩小 (⌘-)") {
+                EditorBarButton(systemImage: "minus.magnifyingglass", tooltip: L10n.t("Zoom Out (⌘-)", "缩小 (⌘-)")) {
                     bridge.zoomOut()
                 }
                 .keyboardShortcut("-", modifiers: .command)
 
-                EditorBarButton("\(bridge.scalePercent)%", tooltip: "适应窗口 (⌘0)") {
+                EditorBarButton("\(bridge.scalePercent)%", tooltip: L10n.t("Fit Window (⌘0)", "适应窗口 (⌘0)")) {
                     bridge.fitToWindow()
                 }
                 .keyboardShortcut("0", modifiers: .command)
 
-                EditorBarButton(systemImage: "plus.magnifyingglass", tooltip: "放大 (⌘+)") {
+                EditorBarButton(systemImage: "plus.magnifyingglass", tooltip: L10n.t("Zoom In (⌘+)", "放大 (⌘+)")) {
                     bridge.zoomIn()
                 }
                 .keyboardShortcut("=", modifiers: .command)
 
                 HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                EditorBarButton(systemImage: "magnifyingglass", tooltip: "页内搜索 (⌘F)", isPrimary: showSearchBar) {
+                EditorBarButton(systemImage: "magnifyingglass", tooltip: L10n.t("Find in PDF (⌘F)", "页内搜索 (⌘F)"), isPrimary: showSearchBar) {
                     showSearchBar.toggle()
                     if showSearchBar {
                         searchFocused = true
@@ -384,12 +384,12 @@ struct PDFViewerView: View {
                 }
                 .keyboardShortcut("f", modifiers: .command)
 
-                EditorBarButton(systemImage: "highlighter", tooltip: "高亮选中文本") {
+                EditorBarButton(systemImage: "highlighter", tooltip: L10n.t("Highlight Selection", "高亮选中文本")) {
                     store.pushPDFUndoSnapshot(documentID: document.id)
                     if bridge.highlightCurrentSelection() {
-                        store.markPDFDirty(documentID: document.id, message: "已添加高亮批注（未保存）")
+                        store.markPDFDirty(documentID: document.id, message: L10n.t("Highlight added (unsaved)", "已添加高亮批注（未保存）"))
                     } else {
-                        store.statusMessage = "请先划选 PDF 文字再高亮"
+                        store.statusMessage = L10n.t("Select text in the PDF first", "请先划选 PDF 文字再高亮")
                     }
                 }
 
@@ -398,7 +398,7 @@ struct PDFViewerView: View {
                 EditorBarButton(
                     "OCR",
                     systemImage: "text.viewfinder",
-                    tooltip: "提取全文 / 离线 OCR",
+                    tooltip: L10n.t("Extract Text / Offline OCR", "提取全文 / 离线 OCR"),
                     isDisabled: store.isOCRWorking
                 ) {
                     Task {
@@ -409,56 +409,56 @@ struct PDFViewerView: View {
                     }
                 }
 
-                EditorBarButton(systemImage: "printer", tooltip: "打印 (⌘P)") {
+                EditorBarButton(systemImage: "printer", tooltip: L10n.t("Print (⌘P)", "打印 (⌘P)")) {
                     store.printCurrentDocument()
                 }
 
                 // Grouped "More Tools" menu (keeps toolbar clean as tools grow)
                 Menu {
-                    Section("页面") {
-                        Button("旋转当前页 90°") {
+                    Section(L10n.t("Pages", "页面")) {
+                        Button(L10n.t("Rotate Current Page 90°", "旋转当前页 90°")) {
                             store.rotatePDFPageInMemory(documentID: document.id, zeroBasedIndex: bridge.currentPageIndex, by: 90)
                         }
-                        Button("提取指定页...") {
+                        Button(L10n.t("Extract Pages...", "提取指定页...")) {
                             extractRangeText = "\(bridge.currentPageIndex + 1)"
                             showExtractPopover = true
                         }
-                        Button("删除当前页", role: .destructive) {
+                        Button(L10n.t("Delete Current Page", "删除当前页"), role: .destructive) {
                             store.deletePDFPageInMemory(documentID: document.id, zeroBasedIndex: bridge.currentPageIndex)
                         }
                         .disabled(bridge.pageCount <= 1)
 
                         if store.pdfDocuments.count >= 2 {
-                            Button("合并已打开的 PDF (\(store.pdfDocuments.count) 份)...") {
+                            Button(L10n.t("Merge Open PDFs (\(store.pdfDocuments.count))...", "合并已打开的 PDF (\(store.pdfDocuments.count) 份)...")) {
                                 store.mergeAllPDFsWithSavePanel()
                             }
                         }
                     }
 
-                    Section("转换与导出") {
-                        Button("转为 Word (DOCX)") {
+                    Section(L10n.t("Convert & Export", "转换与导出")) {
+                        Button(L10n.t("Convert to Word (DOCX)", "转为 Word (DOCX)")) {
                             Task { await store.convertSelectedPDFToDocx() }
                         }
                         .disabled(store.isOCRWorking)
 
-                        Button("导出为 PNG 图片...") {
+                        Button(L10n.t("Export Pages as PNG...", "导出为 PNG 图片...")) {
                             store.exportSelectedPDFToImages()
                         }
                     }
 
-                    Section("安全与水印") {
-                        Button("添加斜向水印...") {
+                    Section(L10n.t("Security & Watermark", "安全与水印")) {
+                        Button(L10n.t("Add Text Watermark...", "添加斜向水印...")) {
                             showWatermarkPopover = true
                         }
-                        Button("加密另存为 PDF...") {
+                        Button(L10n.t("Encrypt & Save As PDF...", "加密另存为 PDF...")) {
                             encryptPassword = ""
                             showEncryptPopover = true
                         }
                     }
 
                     Section("AI") {
-                        Button("总结当前 PDF") {
-                            store.sendUserMessage("请先提取当前 PDF 的文字内容，然后帮我总结核心要点")
+                        Button(L10n.t("Summarize Current PDF", "总结当前 PDF")) {
+                            store.sendUserMessage(L10n.t("Extract text from the current PDF and summarize key points.", "请先提取当前 PDF 的文字内容，然后帮我总结核心要点"))
                         }
                     }
                 } label: {

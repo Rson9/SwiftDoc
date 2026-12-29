@@ -6,11 +6,12 @@ swift build
 
 APP=".build/SwiftDoc.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/zh-Hans.lproj"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/en.lproj" "$APP/Contents/Resources/zh-Hans.lproj"
 
 cp ".build/debug/SwiftDoc" "$APP/Contents/MacOS/SwiftDoc"
 cp "Info.plist" "$APP/Contents/Info.plist"
 cp "Assets/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+cp "Sources/SwiftDoc/Resources/en.lproj/Localizable.strings" "$APP/Contents/Resources/en.lproj/"
 cp "Sources/SwiftDoc/Resources/zh-Hans.lproj/Localizable.strings" "$APP/Contents/Resources/zh-Hans.lproj/"
 
 # Copy SwiftPM resource bundle if present

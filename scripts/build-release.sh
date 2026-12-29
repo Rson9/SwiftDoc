@@ -18,12 +18,13 @@ BIN_DIR="$(swift build -c release --show-bin-path)"
 BIN_PATH="$BIN_DIR/SwiftDoc"
 
 rm -rf "$DIST_DIR"
-mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources/zh-Hans.lproj"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources/en.lproj" "$APP_BUNDLE/Contents/Resources/zh-Hans.lproj"
 
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/SwiftDoc"
 cp "Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "$APP_BUNDLE/Contents/Info.plist"
 cp "Assets/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+cp "Sources/SwiftDoc/Resources/en.lproj/Localizable.strings" "$APP_BUNDLE/Contents/Resources/en.lproj/"
 cp "Sources/SwiftDoc/Resources/zh-Hans.lproj/Localizable.strings" "$APP_BUNDLE/Contents/Resources/zh-Hans.lproj/"
 
 if [ -d "$BIN_DIR/SwiftDoc_SwiftDoc.bundle" ]; then
