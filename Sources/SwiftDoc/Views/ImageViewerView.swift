@@ -98,10 +98,6 @@ struct ImageViewerView: View {
 
                     HairlineDivider(vertical: true).frame(height: 14).padding(.horizontal, 4)
 
-                    EditorBarButton(L10n.t("To PDF", "转 PDF"), systemImage: "doc.richtext", tooltip: L10n.t("Convert to PDF", "此图转为 PDF"), isPrimary: true) {
-                        store.convertImagesToPDFWithSavePanel(imageIDs: [document.id])
-                    }
-
                     EditorBarButton(
                         "OCR",
                         systemImage: "text.viewfinder",
@@ -131,13 +127,19 @@ struct ImageViewerView: View {
                                 }
                                 showResizePopover = true
                             }
+                            Button(L10n.t("Compress Image...", "压缩图片...")) {
+                                store.showCompressSheet = true
+                            }
                         }
 
                         Section(L10n.t("Actions", "快捷操作")) {
                             Button(L10n.t("Copy Image to Clipboard", "复制图片到剪贴板")) {
                                 store.copySelectedImageToClipboard()
                             }
-                            Button(L10n.t("Batch Images to PDF (\(store.imageDocuments.count))...", "批量图片转 PDF (\(store.imageDocuments.count) 张)...")) {
+                            Button(L10n.t("Export This Image as PDF...", "此图导出为 PDF...")) {
+                                store.convertImagesToPDFWithSavePanel(imageIDs: [document.id])
+                            }
+                            Button(L10n.t("Batch Images to PDF...", "批量图片转 PDF...")) {
                                 store.showImageToPDFSheet = true
                             }
                         }
@@ -172,10 +174,10 @@ struct ImageViewerView: View {
                             .background(AppTheme.windowBg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                     }
                     .buttonStyle(.plain)
-                    .help("点击调整图片尺寸")
+                    .help(L10n.t("Click to resize", "点击调整图片尺寸"))
                     .popover(isPresented: $showResizePopover) {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("等比缩放宽度 (px)")
+                            Text(L10n.t("Resize Width (px)", "等比缩放宽度 (px)"))
                                 .font(.system(size: 11.5, weight: .medium))
                                 .foregroundStyle(AppTheme.secondaryText)
                             HStack(spacing: 6) {
@@ -191,7 +193,7 @@ struct ImageViewerView: View {
                                             .stroke(AppTheme.border, lineWidth: 1)
                                     )
                                     .onSubmit { applyResize() }
-                                EditorBarButton("应用", isPrimary: true) {
+                                EditorBarButton(L10n.t("Apply", "应用"), isPrimary: true) {
                                     applyResize()
                                 }
                             }

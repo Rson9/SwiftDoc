@@ -25,7 +25,7 @@ final class SaveFormatAccessory: NSObject {
         self.containerView = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 34))
         super.init()
 
-        let label = NSTextField(labelWithString: "格式：")
+        let label = NSTextField(labelWithString: L10n.t("Format:", "格式："))
         label.font = .systemFont(ofSize: 12)
         label.frame = NSRect(x: 12, y: 8, width: 44, height: 18)
 
@@ -55,6 +55,12 @@ final class SaveFormatAccessory: NSObject {
             panel?.nameFieldStringValue = "\(base).\(opt.ext)"
         }
     }
+}
+
+enum ActiveToolMode: Equatable {
+    case imageToPDF
+    case mergePDF
+    case compress
 }
 
 @MainActor
@@ -101,8 +107,23 @@ final class WorkspaceStore {
     var activePDFTotalPages: Int = 0
     private var toastDismissTask: Task<Void, Never>?
 
-    var showImageToPDFSheet: Bool = false
+    var activeTool: ActiveToolMode? = nil
     var showCommandPalette: Bool = false
+
+    var showImageToPDFSheet: Bool {
+        get { activeTool == .imageToPDF }
+        set { activeTool = newValue ? .imageToPDF : (activeTool == .imageToPDF ? nil : activeTool) }
+    }
+
+    var showMergePDFSheet: Bool {
+        get { activeTool == .mergePDF }
+        set { activeTool = newValue ? .mergePDF : (activeTool == .mergePDF ? nil : activeTool) }
+    }
+
+    var showCompressSheet: Bool {
+        get { activeTool == .compress }
+        set { activeTool = newValue ? .compress : (activeTool == .compress ? nil : activeTool) }
+    }
 
     private func scheduleToastDismissIfNeeded() {
         toastDismissTask?.cancel()
@@ -181,6 +202,7 @@ final class WorkspaceStore {
             recordRecent(url: url, kind: kind)
         }
         if let id = lastAddedID {
+            activeTool = nil
             selectedDocumentID = id
             imageZoom = 1.0
             statusMessage = "已打开 \(urls.count) 个文件"
@@ -212,6 +234,7 @@ final class WorkspaceStore {
         )
         documents.append(doc)
         docxBuffers[doc.id] = attr
+        activeTool = nil
         selectedDocumentID = doc.id
         statusMessage = "已新建草稿"
         return doc
@@ -246,6 +269,7 @@ final class WorkspaceStore {
                 isDirty: true
             )
             documents.append(doc)
+            activeTool = nil
             selectedDocumentID = doc.id
             imageZoom = 1.0
             statusMessage = "已粘贴剪贴板图片"
@@ -262,12 +286,12 @@ final class WorkspaceStore {
         guard let doc = documents.first(where: { $0.id == id }) else { return }
         if doc.isDirty {
             let alert = NSAlert()
-            alert.messageText = "是否保存对「\(doc.name)」的更改？"
-            alert.informativeText = "如果不保存，未保存的更改将会丢失。"
+            alert.messageText = L10n.t("Save changes to \"\(doc.name)\"?", "是否保存对「\(doc.name)」的更改？")
+            alert.informativeText = L10n.t("Your changes will be lost if you don't save them.", "如果不保存，未保存的更改将会丢失。")
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "保存")
-            alert.addButton(withTitle: "不保存")
-            alert.addButton(withTitle: "取消")
+            alert.addButton(withTitle: L10n.t("Save", "保存"))
+            alert.addButton(withTitle: L10n.t("Don't Save", "不保存"))
+            alert.addButton(withTitle: L10n.t("Cancel", "取消"))
 
             let response = alert.runModal()
             switch response {
@@ -295,13 +319,13 @@ final class WorkspaceStore {
         if !dirtyDocs.isEmpty {
             let alert = NSAlert()
             alert.messageText = dirtyDocs.count == 1
-                ? "是否保存对「\(dirtyDocs[0].name)」的更改？"
-                : "有 \(dirtyDocs.count) 份文档尚未保存，是否先保存？"
-            alert.informativeText = "如果不保存，未保存的更改将会丢失。"
+                ? L10n.t("Save changes to \"\(dirtyDocs[0].name)\"?", "是否保存对「\(dirtyDocs[0].name)」的更改？")
+                : L10n.t("Save changes to \(dirtyDocs.count) documents?", "有 \(dirtyDocs.count) 份文档尚未保存，是否先保存？")
+            alert.informativeText = L10n.t("Your changes will be lost if you don't save them.", "如果不保存，未保存的更改将会丢失。")
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "保存")
-            alert.addButton(withTitle: "不保存")
-            alert.addButton(withTitle: "取消")
+            alert.addButton(withTitle: L10n.t("Save", "保存"))
+            alert.addButton(withTitle: L10n.t("Don't Save", "不保存"))
+            alert.addButton(withTitle: L10n.t("Cancel", "取消"))
 
             switch alert.runModal() {
             case .alertFirstButtonReturn:
@@ -331,13 +355,13 @@ final class WorkspaceStore {
 
         let alert = NSAlert()
         alert.messageText = dirtyDocs.count == 1
-            ? "是否保存对「\(dirtyDocs[0].name)」的更改？"
-            : "有 \(dirtyDocs.count) 份文档尚未保存，是否先保存？"
-        alert.informativeText = "如果不保存，退出后未保存的更改将会丢失。"
+            ? L10n.t("Save changes to \"\(dirtyDocs[0].name)\"?", "是否保存对「\(dirtyDocs[0].name)」的更改？")
+            : L10n.t("Save changes to \(dirtyDocs.count) documents?", "有 \(dirtyDocs.count) 份文档尚未保存，是否先保存？")
+        alert.informativeText = L10n.t("Your changes will be lost if you quit without saving.", "如果不保存，退出后未保存的更改将会丢失。")
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "保存")
-        alert.addButton(withTitle: "不保存并退出")
-        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: L10n.t("Save", "保存"))
+        alert.addButton(withTitle: L10n.t("Don't Save & Quit", "不保存并退出"))
+        alert.addButton(withTitle: L10n.t("Cancel", "取消"))
 
         switch alert.runModal() {
         case .alertFirstButtonReturn:
@@ -994,21 +1018,68 @@ final class WorkspaceStore {
     }
 
     func mergeAllPDFsWithSavePanel() {
-        let pdfs = pdfDocuments
-        guard pdfs.count >= 2 else {
-            statusMessage = "至少需要打开 2 个 PDF 才能合并"
+        activeTool = .mergePDF
+    }
+
+    /// Standalone Word -> PDF converter (uses active DOCX if open, otherwise prompts to pick a Word file).
+    func runWordToPDFTool() {
+        if let doc = selectedDocument, doc.kind == .docx {
+            exportSelectedDocxToPDF()
             return
         }
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.pdf]
-        panel.nameFieldStringValue = "合并文档_\(pdfs.count)份.pdf"
-        guard panel.runModal() == .OK, let outputURL = panel.url else { return }
+        let openPanel = NSOpenPanel()
+        openPanel.allowsMultipleSelection = false
+        openPanel.canChooseFiles = true
+        openPanel.allowedContentTypes = [
+            UTType(filenameExtension: "docx") ?? .data,
+            UTType(filenameExtension: "doc") ?? .data,
+            .rtf
+        ]
+        guard openPanel.runModal() == .OK, let srcURL = openPanel.url else { return }
+
+        let savePanel = NSSavePanel()
+        savePanel.allowedContentTypes = [.pdf]
+        savePanel.nameFieldStringValue = "\((srcURL.lastPathComponent as NSString).deletingPathExtension).pdf"
+        guard savePanel.runModal() == .OK, let outURL = savePanel.url else { return }
+
         do {
-            try PDFAndImageService.mergePDFs(urls: pdfs.map(\.url), outputURL: outputURL)
-            addFiles(urls: [outputURL])
-            statusMessage = "已合并 \(pdfs.count) 个 PDF"
+            let attr = try PDFAndImageService.loadAttributedString(from: srcURL)
+            try PDFAndImageService.exportAttributedStringToPDF(attr, to: outURL)
+            addFiles(urls: [outURL])
+            statusMessage = L10n.t("Converted Word to PDF", "已将 Word 转为 PDF")
         } catch {
-            statusMessage = "合并失败：\(error.localizedDescription)"
+            statusMessage = L10n.t("Conversion failed: \(error.localizedDescription)", "转换失败：\(error.localizedDescription)")
+        }
+    }
+
+    /// Standalone PDF -> Word converter (uses active PDF if open, otherwise prompts to pick a PDF file).
+    func runPDFToWordTool() {
+        if let doc = selectedDocument, doc.kind == .pdf {
+            Task { await convertSelectedPDFToDocx() }
+            return
+        }
+        let openPanel = NSOpenPanel()
+        openPanel.allowsMultipleSelection = false
+        openPanel.canChooseFiles = true
+        openPanel.allowedContentTypes = [.pdf]
+        guard openPanel.runModal() == .OK, let srcURL = openPanel.url else { return }
+
+        Task {
+            isOCRWorking = true
+            defer {
+                isOCRWorking = false
+                scheduleToastDismissIfNeeded()
+            }
+            do {
+                let text = try await OCRService.extractText(fromPDFURL: srcURL) { cur, total in
+                    self.statusMessage = L10n.t("Converting PDF (\(cur)/\(total))...", "正在转换第 \(cur)/\(total) 页...")
+                }
+                let base = (srcURL.lastPathComponent as NSString).deletingPathExtension
+                createNewDocx(initialText: text, suggestedName: "\(base).docx")
+                statusMessage = L10n.t("Converted PDF to Word draft", "已转为 Word 草稿（按 ⌘S 保存）")
+            } catch {
+                statusMessage = L10n.t("Conversion failed: \(error.localizedDescription)", "转换失败：\(error.localizedDescription)")
+            }
         }
     }
 

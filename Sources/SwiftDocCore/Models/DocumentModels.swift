@@ -114,29 +114,6 @@ public struct ImageToPDFOptions: Sendable {
     }
 }
 
-public struct ChatMessage: Identifiable, Sendable {
-    public enum Role: String, Sendable {
-        case user
-        case assistant
-        case tool
-        case system
-    }
-
-    public let id: UUID
-    public let role: Role
-    public var content: String
-    public var toolName: String?
-    public var timestamp: Date
-
-    public init(id: UUID = UUID(), role: Role, content: String, toolName: String? = nil, timestamp: Date = Date()) {
-        self.id = id
-        self.role = role
-        self.content = content
-        self.toolName = toolName
-        self.timestamp = timestamp
-    }
-}
-
 public struct RecentDocument: Identifiable, Codable, Hashable, Sendable {
     public let path: String
     public let name: String
@@ -151,30 +128,5 @@ public struct RecentDocument: Identifiable, Codable, Hashable, Sendable {
         self.name = name
         self.kind = kind
         self.lastOpenedAt = lastOpenedAt
-    }
-}
-
-public struct AIConfig: Codable, Sendable {
-    public var baseURL: String = "https://api.openai.com/v1"
-    public var apiKey: String = ""
-    public var model: String = "gpt-4o-mini"
-    public var sendImageToVisionModel: Bool = true
-
-    private static let storageKey = "SwiftDoc.AIConfig.v1"
-
-    public init() {}
-
-    public static func load() -> AIConfig {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
-              let config = try? JSONDecoder().decode(AIConfig.self, from: data) else {
-            return AIConfig()
-        }
-        return config
-    }
-
-    public func save() {
-        if let data = try? JSONEncoder().encode(self) {
-            UserDefaults.standard.set(data, forKey: Self.storageKey)
-        }
     }
 }

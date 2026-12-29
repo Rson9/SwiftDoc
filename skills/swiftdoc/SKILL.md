@@ -75,6 +75,9 @@ swiftdoc pdf-to-png slides.pdf -o ./slides_png --scale 2.0
 
 # Convert PDF (including scanned pages via Vision OCR) to editable DOCX
 swiftdoc pdf-to-docx scan.pdf -o scan.docx --pages 1-5 --open
+
+# Compress a PDF or image (quality 0.1–0.95)
+swiftdoc compress large.pdf -o small.pdf --quality 0.65 --open
 ```
 
 ### 5. Word (DOCX)

@@ -295,6 +295,26 @@ struct SwiftDocCLI {
                 if shouldOpen { openInSwiftDocApp(urls: [outURL]) }
                 emit(json: jsonMode, payload: ["ok": true, "output": outURL.path], message: "Exported DOCX to PDF: \(outURL.path)")
 
+            case "compress":
+                guard let inPath = positionalArgs(rest).first else { throw CLIError.missingArgument("input PDF or image") }
+                guard let outPath = optionValue("-o", in: rest) ?? optionValue("--output", in: rest) else {
+                    throw CLIError.missingOption("-o <output>")
+                }
+                let inURL = resolveURL(inPath)
+                let outURL = resolveURL(outPath)
+                guard let kind = WorkspaceDocument.detectKind(for: inURL), (kind == .pdf || kind == .image) else {
+                    throw CLIError.unsupportedFormat(inURL.path)
+                }
+                let q = CGFloat(min(max(Double(optionValue("--quality", in: rest) ?? "0.65") ?? 0.65, 0.1), 0.95))
+                let (before, after): (Int64, Int64)
+                if kind == .pdf {
+                    (before, after) = try PDFAndImageService.compressPDF(sourceURL: inURL, outputURL: outURL, scale: 1.0 + q, jpegQuality: q)
+                } else {
+                    (before, after) = try PDFAndImageService.compressImage(sourceURL: inURL, outputURL: outURL, maxWidth: nil, jpegQuality: q)
+                }
+                if shouldOpen { openInSwiftDocApp(urls: [outURL]) }
+                emit(json: jsonMode, payload: ["ok": true, "output": outURL.path, "originalBytes": before, "outputBytes": after], message: "Compressed \(before) -> \(after) bytes: \(outURL.path)")
+
             default:
                 throw CLIError.unknownCommand(command)
             }
@@ -418,6 +438,7 @@ struct SwiftDocCLI {
           docx-read <in.docx> [--json]                           Read plain text from DOCX
           docx-write -o <out.docx> (--text <str> | --from-file <path>)
           docx-to-pdf <in.docx> -o <out.pdf>                     Export DOCX to PDF
+          compress <pdf-or-img> -o <out> [--quality 0.65]        Compress PDF or image
 
         GLOBAL FLAGS:
           --json    Output structured JSON

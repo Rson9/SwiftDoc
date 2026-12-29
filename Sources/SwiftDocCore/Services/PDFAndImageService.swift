@@ -13,15 +13,15 @@ public enum ConversionError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .noImagesProvided:
-            return "没有可转换的图片。"
+            return "No images provided."
         case .failedToLoadImage(let url):
-            return "无法读取图片：\(url.lastPathComponent)"
+            return "Failed to load image: \(url.lastPathComponent)"
         case .failedToCreatePDFContext:
-            return "创建 PDF 输出上下文失败。"
+            return "Failed to create PDF output."
         case .failedToReadDocx(let url):
-            return "无法读取文档：\(url.lastPathComponent)"
+            return "Failed to read document: \(url.lastPathComponent)"
         case .failedToSaveDocx(let url):
-            return "无法保存文档：\(url.lastPathComponent)"
+            return "Failed to save document: \(url.lastPathComponent)"
         }
     }
 }
@@ -255,6 +255,89 @@ public struct PDFAndImageService {
         guard document.write(to: outputURL, withOptions: options) else {
             throw ConversionError.failedToCreatePDFContext
         }
+    }
+
+    /// Re-renders PDF pages as JPEG-compressed raster pages at the chosen DPI scale to shrink large PDFs.
+    /// Returns `(originalBytes, outputBytes)`.
+    public static func compressPDF(
+        sourceURL: URL,
+        outputURL: URL,
+        scale: CGFloat = 1.5,
+        jpegQuality: CGFloat = 0.6
+    ) throws -> (Int64, Int64) {
+        guard let source = PDFDocument(url: sourceURL), source.pageCount > 0 else {
+            throw ConversionError.failedToCreatePDFContext
+        }
+        let originalSize = (try? FileManager.default.attributesOfItem(atPath: sourceURL.path)[.size] as? Int64) ?? 0
+
+        let pdfData = NSMutableData()
+        guard let consumer = CGDataConsumer(data: pdfData as CFMutableData),
+              let ctx = CGContext(consumer: consumer, mediaBox: nil, nil) else {
+            throw ConversionError.failedToCreatePDFContext
+        }
+
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        for i in 0..<source.pageCount {
+            guard let page = source.page(at: i) else { continue }
+            var mediaBox = page.bounds(for: .mediaBox)
+            let pxW = max(1, Int((mediaBox.width * scale).rounded()))
+            let pxH = max(1, Int((mediaBox.height * scale).rounded()))
+
+            guard let bmpCtx = CGContext(
+                data: nil,
+                width: pxW,
+                height: pxH,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { continue }
+
+            bmpCtx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+            bmpCtx.fill(CGRect(x: 0, y: 0, width: pxW, height: pxH))
+            bmpCtx.scaleBy(x: scale, y: scale)
+            bmpCtx.translateBy(x: -mediaBox.origin.x, y: -mediaBox.origin.y)
+            page.draw(with: .mediaBox, to: bmpCtx)
+
+            guard let renderedCG = bmpCtx.makeImage() else { continue }
+            let rep = NSBitmapImageRep(cgImage: renderedCG)
+            guard let jpegData = rep.representation(using: .jpeg, properties: [.compressionFactor: jpegQuality]),
+                  let jpegProvider = CGDataProvider(data: jpegData as CFData),
+                  let compressedCG = CGImage(
+                    jpegDataProviderSource: jpegProvider,
+                    decode: nil,
+                    shouldInterpolate: true,
+                    intent: .defaultIntent
+                  ) else { continue }
+
+            ctx.beginPage(mediaBox: &mediaBox)
+            ctx.draw(compressedCG, in: mediaBox)
+            ctx.endPage()
+        }
+
+        ctx.closePDF()
+        try pdfData.write(to: outputURL, options: .atomic)
+        let newSize = Int64(pdfData.length)
+        return (originalSize, newSize)
+    }
+
+    /// Compresses an image to JPEG (with optional max-width downscaling). Returns `(originalBytes, outputBytes)`.
+    public static func compressImage(
+        sourceURL: URL,
+        outputURL: URL,
+        maxWidth: CGFloat? = nil,
+        jpegQuality: CGFloat = 0.7
+    ) throws -> (Int64, Int64) {
+        guard var img = NSImage(contentsOf: sourceURL) else {
+            throw ConversionError.failedToLoadImage(sourceURL)
+        }
+        let originalSize = (try? FileManager.default.attributesOfItem(atPath: sourceURL.path)[.size] as? Int64) ?? 0
+        if let maxW = maxWidth, img.size.width > maxW {
+            img = resizedImage(img, targetWidth: maxW)
+        }
+        try saveNSImage(img, to: outputURL, format: .jpeg, jpegQuality: jpegQuality)
+        let newSize = (try? FileManager.default.attributesOfItem(atPath: outputURL.path)[.size] as? Int64) ?? 0
+        return (originalSize, newSize)
     }
 
     /// Saves an in-memory NSImage atomically as PNG or JPEG.

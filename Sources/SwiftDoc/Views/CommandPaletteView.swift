@@ -91,17 +91,22 @@ struct CommandPaletteView: View {
             }
         }
 
-        if !store.imageDocuments.isEmpty {
-            list.append(PaletteCommand(id: "batch_img_pdf", title: L10n.t("Batch Images to PDF (\(store.imageDocuments.count))", "批量图片转 PDF (\(store.imageDocuments.count) 张)"), category: L10n.t("Batch", "批量"), icon: "doc.richtext", shortcut: nil) {
-                store.showImageToPDFSheet = true
-            })
-        }
-
-        if store.pdfDocuments.count >= 2 {
-            list.append(PaletteCommand(id: "merge_pdfs", title: L10n.t("Merge All Open PDFs (\(store.pdfDocuments.count))", "合并所有已打开 PDF (\(store.pdfDocuments.count) 份)"), category: L10n.t("Batch", "批量"), icon: "doc.on.doc", shortcut: nil) {
-                store.mergeAllPDFsWithSavePanel()
-            })
-        }
+        // Standalone Tools (always available even with no file open)
+        list.append(PaletteCommand(id: "tool_img_pdf", title: L10n.t("Images to PDF...", "图片转 PDF..."), category: L10n.t("Tools", "工具"), icon: "doc.richtext", shortcut: nil) {
+            store.showImageToPDFSheet = true
+        })
+        list.append(PaletteCommand(id: "tool_merge_pdfs", title: L10n.t("Merge PDFs...", "合并 PDF..."), category: L10n.t("Tools", "工具"), icon: "doc.on.doc", shortcut: nil) {
+            store.mergeAllPDFsWithSavePanel()
+        })
+        list.append(PaletteCommand(id: "tool_pdf_word", title: L10n.t("PDF to Word (DOCX)...", "PDF 转 Word..."), category: L10n.t("Tools", "工具"), icon: "doc.text", shortcut: nil) {
+            store.runPDFToWordTool()
+        })
+        list.append(PaletteCommand(id: "tool_word_pdf", title: L10n.t("Word to PDF...", "Word 转 PDF..."), category: L10n.t("Tools", "工具"), icon: "arrow.right.doc.on.clipboard", shortcut: nil) {
+            store.runWordToPDFTool()
+        })
+        list.append(PaletteCommand(id: "tool_compress", title: L10n.t("Compress PDF / Image...", "压缩 PDF / 图片..."), category: L10n.t("Tools", "工具"), icon: "arrow.down.right.and.arrow.up.left", shortcut: nil) {
+            store.showCompressSheet = true
+        })
 
         for doc in store.documents where doc.id != store.selectedDocumentID {
             list.append(PaletteCommand(id: "switch_\(doc.id.uuidString)", title: L10n.t("Switch to: \(doc.name)", "切换到：\(doc.name)"), category: L10n.t("Switch", "切换"), icon: AppTheme.iconName(for: doc.kind), shortcut: nil) {

@@ -1,6 +1,56 @@
 import SwiftUI
 import AppKit
+import ImageIO
+import PDFKit
 import SwiftDocCore
+
+/// Fast downsampled thumbnail cache using ImageIO/PDFKit so SwiftUI lists never block the main thread.
+@MainActor
+final class ThumbnailCache {
+    static let shared = ThumbnailCache()
+    private let cache = NSCache<NSString, NSImage>()
+
+    private init() {
+        cache.countLimit = 120
+    }
+
+    func pdfCoverThumbnail(for url: URL, maxPixelSize: Int = 120) -> NSImage? {
+        let key = "pdf|\(url.path)|\(maxPixelSize)" as NSString
+        if let cached = cache.object(forKey: key) {
+            return cached
+        }
+        guard let pdfDoc = PDFDocument(url: url), let page = pdfDoc.page(at: 0) else { return nil }
+        let bounds = page.bounds(for: .mediaBox)
+        let maxSide = max(bounds.width, bounds.height, 1)
+        let scale = CGFloat(maxPixelSize) / maxSide
+        let targetSize = CGSize(width: max(1, bounds.width * scale), height: max(1, bounds.height * scale))
+        let img = page.thumbnail(of: targetSize, for: .mediaBox)
+        cache.setObject(img, forKey: key)
+        return img
+    }
+
+    func thumbnail(for url: URL, rotationDegrees: Int = 0, maxPixelSize: Int = 120) -> NSImage? {
+        let key = "\(url.path)|\(rotationDegrees)|\(maxPixelSize)" as NSString
+        if let cached = cache.object(forKey: key) {
+            return cached
+        }
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        guard let cgThumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        var img = NSImage(cgImage: cgThumb, size: NSSize(width: cgThumb.width, height: cgThumb.height))
+        if rotationDegrees != 0 {
+            img = PDFAndImageService.rotatedImage(img, degrees: rotationDegrees)
+        }
+        cache.setObject(img, forKey: key)
+        return img
+    }
+}
 
 enum AppTheme {
     // Warm off-white / paper palette
@@ -184,6 +234,7 @@ struct EditorBarButton: View {
                         .fill(AppTheme.surfaceHover)
                 }
             }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)
@@ -225,11 +276,50 @@ struct HairlineDivider: View {
 }
 
 /// Native macOS Share button anchored accurately to its own NSView so NSSharingServicePicker pops right underneath it.
-struct NativeShareButton: NSViewRepresentable {
+struct NativeShareButton: View {
     let itemsProvider: () -> [Any]
 
+    @State private var isHovering = false
+    @State private var hoverTask: Task<Void, Never>?
+
+    var body: some View {
+        ShareNSButtonRepresentable(itemsProvider: itemsProvider) {
+            hoverTask?.cancel()
+            FloatingTooltipManager.shared.hide()
+        }
+        .frame(width: 26, height: 24)
+        .background {
+            if isHovering {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(AppTheme.surfaceHover)
+            }
+        }
+        .onHover { hovering in
+            isHovering = hovering
+            hoverTask?.cancel()
+            if hovering {
+                hoverTask = Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 250_000_000)
+                    guard !Task.isCancelled else { return }
+                    FloatingTooltipManager.shared.show(L10n.t("Share (AirDrop / Mail / Messages)", "分享（隔空投送 / 微信 / 邮件等）"))
+                }
+            } else {
+                FloatingTooltipManager.shared.hide()
+            }
+        }
+        .onDisappear {
+            hoverTask?.cancel()
+            FloatingTooltipManager.shared.hide()
+        }
+    }
+}
+
+private struct ShareNSButtonRepresentable: NSViewRepresentable {
+    let itemsProvider: () -> [Any]
+    let onWillShow: () -> Void
+
     func makeCoordinator() -> Coordinator {
-        Coordinator(itemsProvider: itemsProvider)
+        Coordinator(itemsProvider: itemsProvider, onWillShow: onWillShow)
     }
 
     func makeNSView(context: Context) -> NSButton {
@@ -238,7 +328,6 @@ struct NativeShareButton: NSViewRepresentable {
         button.isBordered = false
         button.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: L10n.t("Share", "分享"))
         button.contentTintColor = AppTheme.nsPrimaryText
-        button.toolTip = L10n.t("Share (AirDrop / Mail / Messages)", "分享（隔空投送 / 微信 / 邮件等）")
         button.target = context.coordinator
         button.action = #selector(Coordinator.showPicker(_:))
         return button
@@ -246,17 +335,21 @@ struct NativeShareButton: NSViewRepresentable {
 
     func updateNSView(_ nsView: NSButton, context: Context) {
         context.coordinator.itemsProvider = itemsProvider
+        context.coordinator.onWillShow = onWillShow
     }
 
     final class Coordinator: NSObject {
         var itemsProvider: () -> [Any]
+        var onWillShow: () -> Void
 
-        init(itemsProvider: @escaping () -> [Any]) {
+        init(itemsProvider: @escaping () -> [Any], onWillShow: @escaping () -> Void) {
             self.itemsProvider = itemsProvider
+            self.onWillShow = onWillShow
         }
 
         @MainActor
         @objc func showPicker(_ sender: NSButton) {
+            onWillShow()
             let items = itemsProvider()
             guard !items.isEmpty else { return }
             let picker = NSSharingServicePicker(items: items)

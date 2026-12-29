@@ -8,6 +8,8 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var showDocumentSwitcher = false
     @State private var switcherSearchText: String = ""
+    @State private var hoveredToolID: String?
+    @State private var hoveredRecentPath: String?
 
     private var currentDocumentIndex: Int? {
         guard let id = store.selectedDocumentID else { return nil }
@@ -26,9 +28,18 @@ struct ContentView: View {
                 .zIndex(20)
             HairlineDivider()
 
-            // Focused Single-Document Workspace
+            // Focused Single-Document or Full-Canvas Tool Workspace
             Group {
-                if let doc = store.selectedDocument {
+                if let tool = store.activeTool {
+                    switch tool {
+                    case .imageToPDF:
+                        ImageToPDFSheet(store: store)
+                    case .mergePDF:
+                        MergePDFSheet(store: store)
+                    case .compress:
+                        CompressSheet(store: store)
+                    }
+                } else if let doc = store.selectedDocument {
                     switch doc.kind {
                     case .image:
                         ImageViewerView(store: store, document: doc)
@@ -48,23 +59,30 @@ struct ContentView: View {
 
             // Minimal Document Metadata Status Bar (pure factual info, no transient notifications)
             HStack(spacing: 10) {
-                if let doc = store.selectedDocument {
-                    Text(bottomLeftMetadata(for: doc))
-                        .font(.system(size: 11, design: .monospaced))
+                if let tool = store.activeTool {
+                    Text(toolTitle(for: tool))
+                        .font(.system(size: 11))
                         .foregroundStyle(AppTheme.secondaryText)
-                        .lineLimit(1)
-                }
+                    Spacer()
+                } else {
+                    if let doc = store.selectedDocument {
+                        Text(bottomLeftMetadata(for: doc))
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(AppTheme.secondaryText)
+                            .lineLimit(1)
+                    }
 
-                Spacer()
+                    Spacer()
 
-                if let doc = store.selectedDocument {
-                    Text(AppTheme.shortTag(for: doc.kind))
-                        .font(.system(size: 10.5, design: .monospaced))
-                        .foregroundStyle(AppTheme.secondaryText)
-                    Text(doc.url.lastPathComponent)
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(AppTheme.tertiaryText)
-                        .lineLimit(1)
+                    if let doc = store.selectedDocument {
+                        Text(AppTheme.shortTag(for: doc.kind))
+                            .font(.system(size: 10.5, design: .monospaced))
+                            .foregroundStyle(AppTheme.secondaryText)
+                        Text(doc.url.lastPathComponent)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(AppTheme.tertiaryText)
+                            .lineLimit(1)
+                    }
                 }
             }
             .padding(.horizontal, 12)
@@ -115,20 +133,38 @@ struct ContentView: View {
                     .zIndex(50)
             }
         }
+        .overlay {
+            if store.showOCRResultSheet {
+                OCRResultSheet(
+                    title: store.ocrResultTitle,
+                    text: store.ocrResultText,
+                    onInsertDocx: { text in
+                        store.insertTextIntoDocx(text)
+                    },
+                    onDismiss: {
+                        store.showOCRResultSheet = false
+                    }
+                )
+                .zIndex(45)
+            }
+        }
+        .onKeyPress(.escape) {
+            if store.activeTool != nil {
+                store.activeTool = nil
+                return .handled
+            }
+            return .ignored
+        }
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
             handleDrop(providers: providers)
         }
-        .sheet(isPresented: $store.showImageToPDFSheet) {
-            ImageToPDFSheet(store: store)
-        }
-        .sheet(isPresented: $store.showOCRResultSheet) {
-            OCRResultSheet(
-                title: store.ocrResultTitle,
-                text: store.ocrResultText,
-                onInsertDocx: { text in
-                    store.insertTextIntoDocx(text)
-                }
-            )
+    }
+
+    private func toolTitle(for tool: ActiveToolMode) -> String {
+        switch tool {
+        case .imageToPDF: return L10n.t("Images to PDF", "图片转 PDF")
+        case .mergePDF: return L10n.t("Merge PDFs", "合并 PDF")
+        case .compress: return L10n.t("Compress", "文件压缩")
         }
     }
 
@@ -166,17 +202,51 @@ struct ContentView: View {
                     _ = store.createNewDocx()
                 }
 
-                EditorBarButton(systemImage: "doc.on.clipboard", tooltip: L10n.t("Paste Clipboard Image (⇧⌘V)", "粘贴剪贴板图片 (⇧⌘V)")) {
-                    _ = store.pasteImageFromClipboard()
-                }
+                // Clean flat Tools Menu (matches Open & New visually, zero box clutter)
+                Menu {
+                    Section(L10n.t("Convert", "格式转换")) {
+                        Button(L10n.t("Images to PDF...", "图片转 PDF...")) {
+                            store.showImageToPDFSheet = true
+                        }
+                        Button(L10n.t("PDF to Word...", "PDF 转 Word...")) {
+                            store.runPDFToWordTool()
+                        }
+                        Button(L10n.t("Word to PDF...", "Word 转 PDF...")) {
+                            store.runWordToPDFTool()
+                        }
+                    }
 
-                EditorBarButton(systemImage: "command", tooltip: L10n.t("Command Palette (⌘K)", "命令面板 (⌘K)")) {
-                    store.showCommandPalette.toggle()
+                    Section(L10n.t("Organize & Optimize", "整理与压缩")) {
+                        Button(L10n.t("Merge PDFs...", "合并 PDF...")) {
+                            store.mergeAllPDFsWithSavePanel()
+                        }
+                        Button(L10n.t("Compress...", "文件压缩...")) {
+                            store.showCompressSheet = true
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "square.grid.2x2")
+                            .font(.system(size: 11))
+                        Text(L10n.t("Tools", "工具"))
+                            .font(.system(size: 11.5))
+                    }
+                    .foregroundStyle(AppTheme.primaryText)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
                 }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help(L10n.t("Tools", "常用工具"))
 
                 Spacer(minLength: 16)
 
-                if let doc = store.selectedDocument {
+                if store.activeTool != nil {
+                    EditorBarButton(systemImage: "xmark", tooltip: L10n.t("Exit Tool (Esc)", "退出工具 (Esc)")) {
+                        store.activeTool = nil
+                    }
+                    .padding(.trailing, 8)
+                } else if let doc = store.selectedDocument {
                     NativeShareButton {
                         if let url = store.shareableURL(for: doc) {
                             return [url]
@@ -207,9 +277,13 @@ struct ContentView: View {
                 }
             }
 
-            // Strictly centered Multi-File Navigator & Switcher Popover
+            // Strictly centered Multi-File Navigator or Active Tool Title
             Group {
-                if let doc = store.selectedDocument {
+                if let tool = store.activeTool {
+                    Text(toolTitle(for: tool))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(AppTheme.primaryText)
+                } else if let doc = store.selectedDocument {
                     HStack(spacing: 2) {
                         if store.documents.count > 1 {
                             EditorBarButton(systemImage: "chevron.left", tooltip: L10n.t("Previous Document (⌘[)", "上一份文档 (⌘[)")) {
@@ -318,7 +392,7 @@ struct ContentView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 11))
                         .foregroundStyle(AppTheme.tertiaryText)
-                    TextField("搜索已打开文件...", text: $switcherSearchText)
+                    TextField(L10n.t("Search open files...", "搜索已打开文件..."), text: $switcherSearchText)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12))
                 }
@@ -344,7 +418,7 @@ struct ContentView: View {
                                 .foregroundStyle(AppTheme.tertiaryText)
                                 .frame(width: 16, alignment: .trailing)
 
-                            if doc.kind == .image, let thumb = NSImage(contentsOf: doc.url) {
+                            if doc.kind == .image, let thumb = ThumbnailCache.shared.thumbnail(for: doc.url, rotationDegrees: doc.rotationDegrees, maxPixelSize: 64) {
                                 Image(nsImage: thumb)
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
@@ -373,7 +447,7 @@ struct ContentView: View {
                                         .foregroundStyle(AppTheme.primaryText)
                                         .lineLimit(1)
                                 }
-                                Text("\(AppTheme.shortTag(for: doc.kind)) · \(doc.isUntitled ? "草稿" : AppTheme.formattedFileSize(url: doc.url))")
+                                Text("\(AppTheme.shortTag(for: doc.kind)) · \(doc.isUntitled ? L10n.t("Draft", "草稿") : AppTheme.formattedFileSize(url: doc.url))")
                                     .font(.system(size: 10))
                                     .foregroundStyle(AppTheme.tertiaryText)
                             }
@@ -393,7 +467,7 @@ struct ContentView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .help("关闭")
+                            .help(L10n.t("Close", "关闭"))
                         }
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
@@ -412,99 +486,202 @@ struct ContentView: View {
                 .padding(6)
             }
             .frame(maxHeight: 320)
-
-            if store.imageDocuments.count >= 1 || store.pdfDocuments.count >= 2 {
-                HairlineDivider()
-                HStack(spacing: 8) {
-                    if !store.imageDocuments.isEmpty {
-                        EditorBarButton("图转 PDF (\(store.imageDocuments.count))", systemImage: "doc.richtext") {
-                            showDocumentSwitcher = false
-                            store.showImageToPDFSheet = true
-                        }
-                    }
-                    if store.pdfDocuments.count >= 2 {
-                        EditorBarButton("合并 PDF (\(store.pdfDocuments.count))", systemImage: "doc.on.doc") {
-                            showDocumentSwitcher = false
-                            store.mergeAllPDFsWithSavePanel()
-                        }
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(AppTheme.sidebarBg)
-            }
         }
         .frame(width: 310)
         .background(AppTheme.windowBg)
     }
 
-    // MARK: - Minimal Editor Empty State (UI-first, zero boilerplate copy)
+    // MARK: - Minimal Home View (Aligned macOS Native Layout)
 
     private var emptyEditorView: some View {
-        VStack(spacing: 20) {
-            Image(systemName: "doc.text.image")
-                .font(.system(size: 28, weight: .ultraLight))
-                .foregroundStyle(AppTheme.tertiaryText)
+        ScrollView {
+            VStack(spacing: 24) {
+                // Brand Mark using our real AppIcon
+                VStack(spacing: 10) {
+                    if let appIcon = NSApp.applicationIconImage {
+                        Image(nsImage: appIcon)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 56, height: 56)
+                    }
+                    Text("SwiftDoc")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppTheme.primaryText)
+                }
+                .padding(.top, 36)
 
-            VStack(spacing: 8) {
-                shortcutRow(title: L10n.t("Open File", "打开文件"), shortcut: "⌘O") {
-                    store.openFilePanel()
-                }
-                shortcutRow(title: L10n.t("New Document", "新建文档"), shortcut: "⌘N") {
-                    _ = store.createNewDocx()
-                }
-                shortcutRow(title: L10n.t("Images to PDF", "图转 PDF"), shortcut: "PDF") {
-                    if store.imageDocuments.isEmpty {
+                // Primary Actions (strictly 380px width, clear Primary vs Secondary hierarchy)
+                HStack(spacing: 10) {
+                    Button {
                         store.openFilePanel()
-                    } else {
-                        store.showImageToPDFSheet = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "folder")
+                                .font(.system(size: 12))
+                            Text(L10n.t("Open File", "打开文件"))
+                                .font(.system(size: 12.5, weight: .medium))
+                            Spacer()
+                            Text("⌘O")
+                                .font(.system(size: 10.5, design: .monospaced))
+                                .opacity(0.65)
+                        }
+                        .foregroundStyle(AppTheme.paperBg)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .frame(maxWidth: .infinity)
+                        .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .contentShape(Rectangle())
                     }
-                }
-            }
-            .frame(width: 260)
+                    .buttonStyle(.plain)
 
-            if !store.recentDocuments.isEmpty {
+                    Button {
+                        _ = store.createNewDocx()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "doc.badge.plus")
+                                .font(.system(size: 12))
+                                .foregroundStyle(AppTheme.secondaryText)
+                            Text(L10n.t("New Word", "新建文档"))
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(AppTheme.primaryText)
+                            Spacer()
+                            Text("⌘N")
+                                .font(.system(size: 10.5, design: .monospaced))
+                                .foregroundStyle(AppTheme.tertiaryText)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .frame(maxWidth: .infinity)
+                        .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .stroke(AppTheme.border, lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .frame(width: 380)
+
+                // Grouped Tools Panel (same 380px width, clean aligned rows)
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(L10n.t("Recent", "最近"))
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(AppTheme.tertiaryText)
-                        Spacer()
-                        Button(L10n.t("Clear", "清空")) {
-                            store.clearRecentDocuments()
-                        }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 11))
+                    Text(L10n.t("Tools", "工具"))
+                        .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(AppTheme.tertiaryText)
-                    }
-                    .padding(.horizontal, 4)
+                        .padding(.horizontal, 4)
 
-                    VStack(spacing: 2) {
-                        ForEach(store.recentDocuments.prefix(8)) { recent in
-                            recentDocumentRow(recent)
+                    VStack(spacing: 0) {
+                        homeToolRow(id: "img2pdf", icon: "doc.richtext", title: L10n.t("Images to PDF", "图片转 PDF")) {
+                            store.showImageToPDFSheet = true
+                        }
+                        HairlineDivider().padding(.leading, 36)
+                        homeToolRow(id: "merge", icon: "doc.on.doc", title: L10n.t("Merge PDFs", "合并 PDF")) {
+                            store.mergeAllPDFsWithSavePanel()
+                        }
+                        HairlineDivider().padding(.leading, 36)
+                        homeToolRow(id: "pdf2word", icon: "doc.text", title: L10n.t("PDF to Word", "PDF 转 Word")) {
+                            store.runPDFToWordTool()
+                        }
+                        HairlineDivider().padding(.leading, 36)
+                        homeToolRow(id: "word2pdf", icon: "arrow.right.doc.on.clipboard", title: L10n.t("Word to PDF", "Word 转 PDF")) {
+                            store.runWordToPDFTool()
+                        }
+                        HairlineDivider().padding(.leading, 36)
+                        homeToolRow(id: "compress", icon: "arrow.down.right.and.arrow.up.left", title: L10n.t("Compress PDF / Image", "压缩 PDF / 图片")) {
+                            store.showCompressSheet = true
                         }
                     }
+                    .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .stroke(AppTheme.border, lineWidth: 1)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
-                .frame(width: 260)
-                .padding(.top, 4)
+                .frame(width: 380)
+
+                // Grouped Recent Files Panel (same 380px width)
+                if !store.recentDocuments.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(L10n.t("Recent", "最近"))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(AppTheme.tertiaryText)
+                            Spacer()
+                            Button(L10n.t("Clear", "清空")) {
+                                store.clearRecentDocuments()
+                            }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppTheme.tertiaryText)
+                        }
+                        .padding(.horizontal, 4)
+
+                        VStack(spacing: 0) {
+                            let recentSlice = Array(store.recentDocuments.prefix(6))
+                            ForEach(Array(recentSlice.enumerated()), id: \.element.id) { idx, recent in
+                                recentDocumentRow(recent)
+                                if idx < recentSlice.count - 1 {
+                                    HairlineDivider().padding(.leading, 36)
+                                }
+                            }
+                        }
+                        .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .stroke(AppTheme.border, lineWidth: 1)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    }
+                    .frame(width: 380)
+                }
             }
+            .padding(.bottom, 36)
+            .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppTheme.windowBg)
     }
 
+    private func homeToolRow(id: String, icon: String, title: String, action: @escaping () -> Void) -> some View {
+        let isHovered = hoveredToolID == id
+        return Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 12))
+                    .foregroundStyle(AppTheme.secondaryText)
+                    .frame(width: 16)
+                Text(title)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(AppTheme.primaryText)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(AppTheme.tertiaryText)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(isHovered ? AppTheme.surfaceHover.opacity(0.55) : Color.clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            hoveredToolID = hovering ? id : (hoveredToolID == id ? nil : hoveredToolID)
+        }
+    }
+
     private func recentDocumentRow(_ recent: RecentDocument) -> some View {
-        Button {
+        let isHovered = hoveredRecentPath == recent.path
+        return Button {
             store.openRecent(recent)
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Image(systemName: AppTheme.iconName(for: recent.kind))
-                    .font(.system(size: 11))
-                    .foregroundStyle(AppTheme.secondaryText)
-                    .frame(width: 14)
-                Text(recent.name)
                     .font(.system(size: 12))
+                    .foregroundStyle(AppTheme.secondaryText)
+                    .frame(width: 16)
+                Text(recent.name)
+                    .font(.system(size: 12.5))
                     .foregroundStyle(AppTheme.primaryText)
                     .lineLimit(1)
                 Spacer()
@@ -512,45 +689,23 @@ struct ContentView: View {
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(AppTheme.tertiaryText)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .stroke(AppTheme.border, lineWidth: 1)
-            )
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(isHovered ? AppTheme.surfaceHover.opacity(0.55) : Color.clear)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering in
+            hoveredRecentPath = hovering ? recent.path : (hoveredRecentPath == recent.path ? nil : hoveredRecentPath)
+        }
         .contextMenu {
-            Button("在访达中显示") {
+            Button(L10n.t("Reveal in Finder", "在访达中显示")) {
                 NSWorkspace.shared.activateFileViewerSelecting([recent.url])
             }
-            Button("从历史移除", role: .destructive) {
+            Button(L10n.t("Remove from Recent", "从历史移除"), role: .destructive) {
                 store.removeRecent(recent)
             }
         }
-    }
-
-    private func shortcutRow(title: String, shortcut: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title)
-                    .font(.system(size: 12))
-                    .foregroundStyle(AppTheme.primaryText)
-                Spacer()
-                Text(shortcut)
-                    .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundStyle(AppTheme.tertiaryText)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .stroke(AppTheme.border, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Drag & Drop

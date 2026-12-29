@@ -523,7 +523,10 @@ struct PDFViewerView: View {
                         }
                     }
 
-                    Section(L10n.t("Security & Watermark", "安全与水印")) {
+                    Section(L10n.t("Security & Watermark", "安全与优化")) {
+                        Button(L10n.t("Compress PDF...", "压缩当前 PDF...")) {
+                            store.showCompressSheet = true
+                        }
                         Button(L10n.t("Add Text Watermark...", "添加斜向水印...")) {
                             showWatermarkPopover = true
                         }
@@ -545,10 +548,10 @@ struct PDFViewerView: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .help("更多 PDF 工具")
+                .help(L10n.t("More PDF Tools", "更多 PDF 工具"))
                 .popover(isPresented: $showExtractPopover) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("提取页码（如 1-3, 5）")
+                        Text(L10n.t("Extract Pages (e.g. 1-3, 5)", "提取页码（如 1-3, 5）"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(AppTheme.secondaryText)
                         HStack(spacing: 6) {
@@ -567,7 +570,7 @@ struct PDFViewerView: View {
                                     showExtractPopover = false
                                     store.extractPDFPagesWithSavePanel(sourceURL: document.url, rangeSpec: extractRangeText)
                                 }
-                            EditorBarButton("导出", isPrimary: true) {
+                            EditorBarButton(L10n.t("Export", "导出"), isPrimary: true) {
                                 showExtractPopover = false
                                 store.extractPDFPagesWithSavePanel(sourceURL: document.url, rangeSpec: extractRangeText)
                             }
@@ -578,10 +581,10 @@ struct PDFViewerView: View {
                 }
                 .popover(isPresented: $showWatermarkPopover) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("斜向水印")
+                        Text(L10n.t("Diagonal Watermark", "斜向水印"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(AppTheme.secondaryText)
-                        TextField("水印文字", text: $watermarkText)
+                        TextField(L10n.t("Watermark text", "水印文字"), text: $watermarkText)
                             .textFieldStyle(.plain)
                             .font(.system(size: 12))
                             .padding(.horizontal, 8)
@@ -593,7 +596,7 @@ struct PDFViewerView: View {
                                     .stroke(AppTheme.border, lineWidth: 1)
                             )
                         HStack {
-                            Text("透明度")
+                            Text(L10n.t("Opacity", "透明度"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(AppTheme.secondaryText)
                             Slider(value: $watermarkOpacity, in: 0.06...0.45)
@@ -605,7 +608,7 @@ struct PDFViewerView: View {
                         }
                         HStack {
                             Spacer()
-                            EditorBarButton("应用", isPrimary: true, isDisabled: watermarkText.trimmingCharacters(in: .whitespaces).isEmpty) {
+                            EditorBarButton(L10n.t("Apply", "应用"), isPrimary: true, isDisabled: watermarkText.trimmingCharacters(in: .whitespaces).isEmpty) {
                                 showWatermarkPopover = false
                                 store.applyWatermarkToSelectedPDF(text: watermarkText, opacity: watermarkOpacity)
                             }
@@ -617,11 +620,11 @@ struct PDFViewerView: View {
                 }
                 .popover(isPresented: $showEncryptPopover) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("设置打开密码")
+                        Text(L10n.t("Set Open Password", "设置打开密码"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(AppTheme.secondaryText)
                         HStack(spacing: 6) {
-                            SecureField("输入密码", text: $encryptPassword)
+                            SecureField(L10n.t("Password", "输入密码"), text: $encryptPassword)
                                 .textFieldStyle(.plain)
                                 .font(.system(size: 12))
                                 .padding(.horizontal, 8)
@@ -638,7 +641,7 @@ struct PDFViewerView: View {
                                     showEncryptPopover = false
                                     store.saveEncryptedSelectedPDF(password: pwd)
                                 }
-                            EditorBarButton("导出", isPrimary: true, isDisabled: encryptPassword.isEmpty) {
+                            EditorBarButton(L10n.t("Export", "导出"), isPrimary: true, isDisabled: encryptPassword.isEmpty) {
                                 let pwd = encryptPassword
                                 showEncryptPopover = false
                                 store.saveEncryptedSelectedPDF(password: pwd)
@@ -664,10 +667,10 @@ struct PDFViewerView: View {
                             .background(AppTheme.windowBg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                     }
                     .buttonStyle(.plain)
-                    .help("点击跳转到指定页")
+                    .help(L10n.t("Go to Page", "点击跳转到指定页"))
                     .popover(isPresented: $showGoToPagePopover) {
                         HStack(spacing: 6) {
-                            TextField("页码", text: $goToPageText)
+                            TextField(L10n.t("Page", "页码"), text: $goToPageText)
                                 .textFieldStyle(.plain)
                                 .font(.system(size: 12, design: .monospaced))
                                 .padding(.horizontal, 8)
@@ -684,7 +687,7 @@ struct PDFViewerView: View {
                                     }
                                     showGoToPagePopover = false
                                 }
-                            EditorBarButton("跳转", isPrimary: true) {
+                            EditorBarButton(L10n.t("Go", "跳转"), isPrimary: true) {
                                 if let p = Int(goToPageText.trimmingCharacters(in: .whitespaces)) {
                                     bridge.goToPage(oneBased: p)
                                 }
@@ -708,7 +711,7 @@ struct PDFViewerView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 11))
                         .foregroundStyle(AppTheme.tertiaryText)
-                    TextField("搜索 PDF 文本...", text: $searchQuery)
+                    TextField(L10n.t("Find in PDF...", "搜索 PDF 文本..."), text: $searchQuery)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12))
                         .focused($searchFocused)

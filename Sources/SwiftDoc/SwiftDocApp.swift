@@ -35,6 +35,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let store else { return .terminateNow }
         return store.confirmQuitIfNeeded() ? .terminateNow : .terminateCancel
@@ -93,11 +97,15 @@ struct SwiftDocApp: App {
 
                 Divider()
 
-                Button(L10n.t("Close Document", "关闭文档")) {
-                    store.closeSelectedDocument()
+                Button(L10n.t("Close", "关闭")) {
+                    if store.activeTool != nil {
+                        store.activeTool = nil
+                    } else {
+                        store.closeSelectedDocument()
+                    }
                 }
                 .keyboardShortcut("w", modifiers: .command)
-                .disabled(store.selectedDocument == nil)
+                .disabled(store.selectedDocument == nil && store.activeTool == nil)
             }
 
             CommandGroup(replacing: .saveItem) {
@@ -142,15 +150,25 @@ struct SwiftDocApp: App {
 
                 Divider()
 
-                Button(L10n.t("Batch Images to PDF...", "批量图片转 PDF...")) {
+                Button(L10n.t("Images to PDF...", "图片转 PDF...")) {
                     store.showImageToPDFSheet = true
                 }
-                .disabled(store.imageDocuments.isEmpty)
 
-                Button(L10n.t("Merge All PDFs...", "合并所有 PDF...")) {
+                Button(L10n.t("Merge PDFs...", "合并 PDF...")) {
                     store.mergeAllPDFsWithSavePanel()
                 }
-                .disabled(store.pdfDocuments.count < 2)
+
+                Button(L10n.t("PDF to Word...", "PDF 转 Word...")) {
+                    store.runPDFToWordTool()
+                }
+
+                Button(L10n.t("Word to PDF...", "Word 转 PDF...")) {
+                    store.runWordToPDFTool()
+                }
+
+                Button(L10n.t("Compress PDF / Image...", "压缩 PDF / 图片...")) {
+                    store.showCompressSheet = true
+                }
 
                 Divider()
 
