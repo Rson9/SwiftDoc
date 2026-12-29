@@ -91,11 +91,33 @@ final class WorkspaceStore {
     var isOCRWorking: Bool = false
     private var currentAITask: Task<Void, Never>?
 
-    // UI alerts / status
-    var statusMessage: String = ""
+    // UI alerts / transient toast & live document status metadata
+    var statusMessage: String = "" {
+        didSet {
+            scheduleToastDismissIfNeeded()
+        }
+    }
+    var activePDFCurrentPage: Int = 1
+    var activePDFTotalPages: Int = 0
+    private var toastDismissTask: Task<Void, Never>?
+
     var showAISettings: Bool = false
     var showImageToPDFSheet: Bool = false
     var showCommandPalette: Bool = false
+
+    private func scheduleToastDismissIfNeeded() {
+        toastDismissTask?.cancel()
+        guard !statusMessage.isEmpty else { return }
+        // Keep persistent while OCR is actively running; auto-dismiss once finished
+        if isOCRWorking { return }
+        toastDismissTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            guard !Task.isCancelled else { return }
+            if !self.isOCRWorking {
+                self.statusMessage = ""
+            }
+        }
+    }
 
     var selectedDocument: WorkspaceDocument? {
         guard let id = selectedDocumentID else { return nil }
@@ -1093,13 +1115,16 @@ final class WorkspaceStore {
 
     // MARK: - Local Apple Vision OCR
 
-    func runOCROnSelectedDocument() async -> String {
+    func runOCROnSelectedDocument(pageIndices: [Int]? = nil) async -> String {
         guard let doc = selectedDocument,
               let idx = documents.firstIndex(where: { $0.id == doc.id }) else {
-            return "当前未选中任何文档。"
+            return L10n.t("No document selected.", "当前未选中任何文档。")
         }
         isOCRWorking = true
-        defer { isOCRWorking = false }
+        defer {
+            isOCRWorking = false
+            scheduleToastDismissIfNeeded()
+        }
 
         do {
             let text: String
@@ -1107,18 +1132,18 @@ final class WorkspaceStore {
             case .image:
                 text = try await OCRService.recognizeText(fromImageURL: doc.url)
             case .pdf:
-                text = try await OCRService.extractText(fromPDFURL: doc.url) { current, total in
+                text = try await OCRService.extractText(fromPDFURL: doc.url, pageIndices: pageIndices) { current, total in
                     self.statusMessage = L10n.t("OCR page \(current)/\(total)...", "正在识别第 \(current)/\(total) 页...")
                 }
             case .docx:
                 text = docxBuffers[doc.id]?.string ?? ""
             }
             documents[idx].cachedOCRText = text
-            statusMessage = "识别完成（\(text.count) 字）"
-            return text.isEmpty ? "（未识别到文字）" : text
+            statusMessage = L10n.t("OCR done (\(text.count) chars)", "识别完成（\(text.count) 字）")
+            return text.isEmpty ? L10n.t("(No text detected)", "（未识别到文字）") : text
         } catch {
-            statusMessage = "OCR 失败：\(error.localizedDescription)"
-            return "OCR 识别出错：\(error.localizedDescription)"
+            statusMessage = L10n.t("OCR failed: \(error.localizedDescription)", "OCR 失败：\(error.localizedDescription)")
+            return "OCR error: \(error.localizedDescription)"
         }
     }
 
@@ -1265,8 +1290,21 @@ final class WorkspaceStore {
             return documents.map { "\($0.name) (\($0.kind.rawValue))" }.joined(separator: "\n")
 
         case "ocr_current_document":
-            let text = await runOCROnSelectedDocument()
-            return String(text.prefix(8000))
+            var indices: [Int]? = nil
+            if let pagesArg = (args["pages"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !pagesArg.isEmpty,
+               let doc = selectedDocument, doc.kind == .pdf,
+               let pdfDoc = pdfDocument(for: doc.id) {
+                if pagesArg.lowercased() == "current" {
+                    let cur = max(0, min(activePDFCurrentPage - 1, pdfDoc.pageCount - 1))
+                    indices = [cur]
+                } else {
+                    let parsed = PDFAndImageService.parsePageIndices(pagesArg, pageCount: pdfDoc.pageCount)
+                    if !parsed.isEmpty { indices = parsed }
+                }
+            }
+            let text = await runOCROnSelectedDocument(pageIndices: indices)
+            return String(text.prefix(12000))
 
         case "rotate_current_image":
             let degrees = args["degrees"] as? Int ?? 90

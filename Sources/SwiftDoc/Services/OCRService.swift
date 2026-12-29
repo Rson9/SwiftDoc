@@ -70,10 +70,11 @@ struct OCRService {
         return ctx.makeImage()
     }
 
-    /// Extracts text from all pages of a PDF; falls back to Vision OCR per page if a page is scanned.
+    /// Extracts text from specified 0-based page indices (or all pages if `pageIndices` is nil).
+    /// Falls back to Vision OCR per page if a page has no selectable text.
     static func extractText(
         fromPDFURL url: URL,
-        maxPages: Int? = nil,
+        pageIndices: [Int]? = nil,
         onProgress: (@MainActor @Sendable (Int, Int) -> Void)? = nil
     ) async throws -> String {
         guard let pdfDoc = PDFDocument(url: url) else {
@@ -81,12 +82,18 @@ struct OCRService {
         }
 
         let total = pdfDoc.pageCount
-        let pageCount = maxPages.map { min(total, $0) } ?? total
-        var sections: [String] = []
+        let targetIndices: [Int]
+        if let requested = pageIndices {
+            targetIndices = requested.filter { $0 >= 0 && $0 < total }
+        } else {
+            targetIndices = Array(0..<total)
+        }
+        guard !targetIndices.isEmpty else { return "" }
 
-        for index in 0..<pageCount {
+        var sections: [String] = []
+        for (step, index) in targetIndices.enumerated() {
             if let onProgress {
-                await onProgress(index + 1, pageCount)
+                await onProgress(step + 1, targetIndices.count)
             }
             guard let page = pdfDoc.page(at: index) else { continue }
             let directText = page.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -103,9 +110,6 @@ struct OCRService {
             }
         }
 
-        if pageCount < total {
-            sections.append("\n[Extracted \(pageCount) / \(total) pages]")
-        }
         return sections.joined(separator: "\n\n")
     }
 }

@@ -96,11 +96,11 @@ struct ContentView: View {
 
             HairlineDivider()
 
-            // Minimal Editor Status Bar
+            // Minimal Document Metadata Status Bar (pure factual info, no transient notifications)
             HStack(spacing: 10) {
-                if !store.statusMessage.isEmpty {
-                    Text(store.statusMessage)
-                        .font(.system(size: 11))
+                if let doc = store.selectedDocument {
+                    Text(bottomLeftMetadata(for: doc))
+                        .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(AppTheme.secondaryText)
                         .lineLimit(1)
                 }
@@ -123,6 +123,28 @@ struct ContentView: View {
         }
         .background(AppTheme.windowBg)
         .foregroundStyle(AppTheme.primaryText)
+        .overlay(alignment: .top) {
+            if !store.statusMessage.isEmpty {
+                HStack(spacing: 6) {
+                    if store.isOCRWorking {
+                        ProgressView()
+                            .controlSize(.mini)
+                    }
+                    Text(store.statusMessage)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(AppTheme.paperBg)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(AppTheme.accent.opacity(0.94), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+                .padding(.top, 44)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.16), value: store.statusMessage)
+            }
+        }
         .overlay {
             if isDropTargeted {
                 ZStack {
@@ -148,6 +170,24 @@ struct ContentView: View {
         }
         .sheet(isPresented: $store.showImageToPDFSheet) {
             ImageToPDFSheet(store: store)
+        }
+    }
+
+    private func bottomLeftMetadata(for doc: WorkspaceDocument) -> String {
+        switch doc.kind {
+        case .pdf:
+            let total = max(store.activePDFTotalPages, store.pdfDocument(for: doc.id)?.pageCount ?? 0)
+            let current = max(1, min(store.activePDFCurrentPage, max(total, 1)))
+            return L10n.t("Page \(current) / \(total)", "第 \(current) / \(total) 页")
+        case .image:
+            _ = store.imageEditToken
+            if let img = store.currentNSImage(for: doc) {
+                return "\(Int(img.size.width)) × \(Int(img.size.height)) px"
+            }
+            return ""
+        case .docx:
+            let count = store.docxBuffers[doc.id]?.string.count ?? 0
+            return L10n.t("\(count) chars", "\(count) 字")
         }
     }
 

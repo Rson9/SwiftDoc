@@ -313,6 +313,8 @@ struct PDFViewerView: View {
     @State private var encryptPassword = ""
     @State private var showGoToPagePopover = false
     @State private var goToPageText = "1"
+    @State private var showOCRPopover = false
+    @State private var ocrRangeText = "1-3"
     @State private var bridge = PDFControlBridge()
     @FocusState private var searchFocused: Bool
 
@@ -398,15 +400,95 @@ struct PDFViewerView: View {
                 EditorBarButton(
                     "OCR",
                     systemImage: "text.viewfinder",
-                    tooltip: L10n.t("Extract Text / Offline OCR", "提取全文 / 离线 OCR"),
+                    tooltip: L10n.t("Extract Text / Offline OCR", "提取文本 / 离线 OCR"),
                     isDisabled: store.isOCRWorking
                 ) {
-                    Task {
-                        let text = await store.runOCROnSelectedDocument()
-                        store.chatMessages.append(
-                            ChatMessage(role: .tool, content: text, toolName: "OCR")
-                        )
+                    ocrRangeText = "\(bridge.currentPageIndex + 1)-\(min(bridge.pageCount, bridge.currentPageIndex + 3))"
+                    showOCRPopover = true
+                }
+                .popover(isPresented: $showOCRPopover) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button {
+                            showOCRPopover = false
+                            let pageIdx = bridge.currentPageIndex
+                            Task {
+                                let text = await store.runOCROnSelectedDocument(pageIndices: [pageIdx])
+                                store.chatMessages.append(
+                                    ChatMessage(role: .tool, content: text, toolName: "OCR · P\(pageIdx + 1)")
+                                )
+                            }
+                        } label: {
+                            HStack {
+                                Image(systemName: "doc")
+                                    .font(.system(size: 11))
+                                Text(L10n.t("Current Page (Page \(bridge.currentPageIndex + 1))", "当前页（第 \(bridge.currentPageIndex + 1) 页）"))
+                                    .font(.system(size: 12))
+                                Spacer()
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .stroke(AppTheme.border, lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            showOCRPopover = false
+                            Task {
+                                let text = await store.runOCROnSelectedDocument(pageIndices: nil)
+                                store.chatMessages.append(
+                                    ChatMessage(role: .tool, content: text, toolName: "OCR · \(bridge.pageCount)P")
+                                )
+                            }
+                        } label: {
+                            HStack {
+                                Image(systemName: "doc.on.doc")
+                                    .font(.system(size: 11))
+                                Text(L10n.t("All Pages (\(bridge.pageCount) pages)", "全部页面（共 \(bridge.pageCount) 页）"))
+                                    .font(.system(size: 12))
+                                Spacer()
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                    .stroke(AppTheme.border, lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        HairlineDivider()
+
+                        Text(L10n.t("Page Range (e.g. 1-3, 5)", "指定页码（如 1-3, 5）"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(AppTheme.secondaryText)
+
+                        HStack(spacing: 6) {
+                            TextField("1-3, 5", text: $ocrRangeText)
+                                .textFieldStyle(.plain)
+                                .font(.system(size: 12, design: .monospaced))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .frame(width: 130)
+                                .background(AppTheme.paperBg, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        .stroke(AppTheme.border, lineWidth: 1)
+                                )
+                                .onSubmit { runRangeOCR() }
+                            EditorBarButton(L10n.t("Run", "识别"), isPrimary: true) {
+                                runRangeOCR()
+                            }
+                        }
                     }
+                    .padding(12)
+                    .frame(width: 224)
+                    .background(AppTheme.windowBg)
+                    .foregroundStyle(AppTheme.primaryText)
                 }
 
                 EditorBarButton(systemImage: "printer", tooltip: L10n.t("Print (⌘P)", "打印 (⌘P)")) {
@@ -680,6 +762,32 @@ struct PDFViewerView: View {
                 isHandMode: isHandMode,
                 reloadToken: store.pdfReloadToken,
                 bridge: bridge
+            )
+        }
+        .onChange(of: bridge.currentPageIndex) { _, newValue in
+            store.activePDFCurrentPage = newValue + 1
+        }
+        .onChange(of: bridge.pageCount) { _, newValue in
+            store.activePDFTotalPages = newValue
+        }
+        .onAppear {
+            store.activePDFCurrentPage = bridge.currentPageIndex + 1
+            store.activePDFTotalPages = bridge.pageCount
+        }
+    }
+
+    private func runRangeOCR() {
+        let indices = PDFAndImageService.parsePageIndices(ocrRangeText, pageCount: bridge.pageCount)
+        guard !indices.isEmpty else {
+            store.statusMessage = L10n.t("Invalid page range", "页码格式无效")
+            return
+        }
+        let label = ocrRangeText.trimmingCharacters(in: .whitespacesAndNewlines)
+        showOCRPopover = false
+        Task {
+            let text = await store.runOCROnSelectedDocument(pageIndices: indices)
+            store.chatMessages.append(
+                ChatMessage(role: .tool, content: text, toolName: "OCR · \(label)")
             )
         }
     }

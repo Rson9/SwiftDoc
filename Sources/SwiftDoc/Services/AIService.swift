@@ -46,10 +46,15 @@ struct AIService {
             "type": "function",
             "function": [
                 "name": "ocr_current_document",
-                "description": "使用 macOS 原生 Vision 框架对当前选中的图片或 PDF 进行离线文字识别（OCR），返回识别出的全部文本。",
+                "description": "使用 macOS 原生 Vision 框架对当前选中的图片或 PDF 进行离线文字识别（OCR），返回识别出的文本。对 PDF 可通过 pages 指定页码范围（如 '1-3, 5' 或 'current'），省略则识别全部页面。",
                 "parameters": [
                     "type": "object",
-                    "properties": [:] as [String: Any]
+                    "properties": [
+                        "pages": [
+                            "type": "string",
+                            "description": "可选，仅对 PDF 生效：'current' 表示当前页，或 '1-3, 5' 表示指定页码，省略则提取全部页面。"
+                        ]
+                    ]
                 ]
             ]
         ],
