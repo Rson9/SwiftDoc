@@ -247,6 +247,13 @@ struct ContentView: View {
                         _ = store.saveCurrentDocument()
                     }
 
+                    EditorBarButton(
+                        systemImage: "square.and.arrow.down.on.square",
+                        tooltip: L10n.t("Save As (⇧⌘S)", "另存为 (⇧⌘S)")
+                    ) {
+                        _ = store.saveCurrentDocumentAs()
+                    }
+
                     EditorBarButton(systemImage: "xmark", tooltip: L10n.t("Close Document (⌘W)", "关闭文档 (⌘W)")) {
                         store.closeSelectedDocument()
                     }
