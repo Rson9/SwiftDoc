@@ -7,19 +7,15 @@ description: Native macOS CLI & desktop workspace for images, PDF, Word (DOCX), 
 
 Operate local macOS documents, images, PDFs, Word (`.docx`) files, offline OCR, and system printing via the `swiftdoc` CLI bundled with **SwiftDoc.app**.
 
-## Prerequisite Check
+## CLI Binary
 
-Verify `swiftdoc` is available in `PATH` (or inside `/Applications/SwiftDoc.app`):
-
-```bash
-which swiftdoc || /Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli --version
-```
-
-If `swiftdoc` is not in `PATH` but `/Applications/SwiftDoc.app` is installed, invoke `/Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli` directly or symlink it:
+Invoke the bundled CLI directly without requiring any PATH symlink:
 
 ```bash
-ln -sf /Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli /usr/local/bin/swiftdoc
+SWIFTDOC="/Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli"
 ```
+
+(If `swiftdoc` is already in `PATH`, you may use `swiftdoc` interchangeably.)
 
 ## Core Commands
 

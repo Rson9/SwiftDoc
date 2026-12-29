@@ -33,10 +33,7 @@
 
 ## 接入 AI（Skill）
 
-链接内置 CLI 并安装 Skill（可直接发给你的 AI 助手执行）：
-
 ```bash
-ln -sf /Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli /usr/local/bin/swiftdoc
 npx skills add Rson9/SwiftDoc
 ```
 

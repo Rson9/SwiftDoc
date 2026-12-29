@@ -33,10 +33,7 @@ Download the latest `.dmg` installer from [GitHub Releases](https://github.com/R
 
 ## AI Agent Skill
 
-Link the bundled CLI and install the Skill (or send this directly to your AI assistant):
-
 ```bash
-ln -sf /Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli /usr/local/bin/swiftdoc
 npx skills add Rson9/SwiftDoc
 ```
 
