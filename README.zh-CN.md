@@ -31,22 +31,14 @@
 
 ---
 
-## 接入 AI 助手（Skill + CLI）
+## 接入 AI（Skill）
 
-SwiftDoc 内置了 `swiftdoc` 命令行工具（`/Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli`）与标准 Agent Skill（[`skills/swiftdoc/SKILL.md`](skills/swiftdoc/SKILL.md)）。无需内置聊天框或重复配置 API Key，直接把本项目发给你常用的 AI 助手（Claude Code、Cursor、Antigravity、Codex 等），让它帮你完成安装并直接操控本地文档和打印机。
+链接内置 CLI 并安装 Skill（可直接发给你的 AI 助手执行）：
 
 ```bash
-# 1. 链接内置命令行工具
 ln -sf /Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli /usr/local/bin/swiftdoc
-
-# 2. 安装 Agent Skill
 npx skills add Rson9/SwiftDoc
 ```
-
-安装完成后，直接对你的 AI 助手说话即可：
-* *“把桌面上这几张截图按 A4 合并成 PDF 并用 SwiftDoc 打开。”*
-* *“把 `contract.pdf` 第 2 到 5 页做离线 OCR，总结条款后写入 `summary.docx`。”*
-* *“给 `draft.pdf` 加上「仅供审核」水印、设好打开密码，并帮我打印一份。”*
 
 ---
 

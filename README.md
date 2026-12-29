@@ -31,24 +31,14 @@ Download the latest `.dmg` installer from [GitHub Releases](https://github.com/R
 
 ---
 
-## AI Agent Integration (Skill + CLI)
+## AI Agent Skill
 
-SwiftDoc ships with a bundled `swiftdoc` CLI (`/Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli`) and a standard Agent Skill ([`skills/swiftdoc/SKILL.md`](skills/swiftdoc/SKILL.md)). Instead of a built-in chat box, let your favorite AI assistant (Claude Code, Cursor, Antigravity, Codex, etc.) operate your local files and printer directly.
-
-**Install the Skill & link the CLI** (or simply paste this link to your AI assistant and ask it to install):
+Link the bundled CLI and install the Skill (or send this directly to your AI assistant):
 
 ```bash
-# 1. Link the bundled CLI
 ln -sf /Applications/SwiftDoc.app/Contents/MacOS/swiftdoc-cli /usr/local/bin/swiftdoc
-
-# 2. Install the Agent Skill
 npx skills add Rson9/SwiftDoc
 ```
-
-Once installed, you can ask your AI assistant things like:
-* *"Merge the screenshots on my Desktop into an A4 PDF and open it in SwiftDoc."*
-* *"OCR pages 2–5 of `contract.pdf`, summarize the terms, and write them to `summary.docx`."*
-* *"Add a 'CONFIDENTIAL' watermark to `draft.pdf`, encrypt it, and print a copy."*
 
 ---
 
