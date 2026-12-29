@@ -941,7 +941,9 @@ final class WorkspaceStore {
         defer { isOCRWorking = false }
 
         do {
-            let extracted = try await OCRService.extractText(fromPDFURL: doc.url, maxPages: 40)
+            let extracted = try await OCRService.extractText(fromPDFURL: doc.url) { current, total in
+                self.statusMessage = L10n.t("Converting PDF (\(current)/\(total))...", "正在转换第 \(current)/\(total) 页...")
+            }
             let base = (doc.name as NSString).deletingPathExtension
             createNewDocx(initialText: extracted, suggestedName: "\(base).docx")
             statusMessage = "已转换为 DOCX 草稿（按 ⌘S 保存）"
@@ -1105,7 +1107,9 @@ final class WorkspaceStore {
             case .image:
                 text = try await OCRService.recognizeText(fromImageURL: doc.url)
             case .pdf:
-                text = try await OCRService.extractText(fromPDFURL: doc.url)
+                text = try await OCRService.extractText(fromPDFURL: doc.url) { current, total in
+                    self.statusMessage = L10n.t("OCR page \(current)/\(total)...", "正在识别第 \(current)/\(total) 页...")
+                }
             case .docx:
                 text = docxBuffers[doc.id]?.string ?? ""
             }

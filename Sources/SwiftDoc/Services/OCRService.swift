@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import PDFKit
 import Vision
+import CoreGraphics
 
 enum OCRError: LocalizedError {
     case failedToLoadImage
@@ -9,8 +10,8 @@ enum OCRError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .failedToLoadImage: return "无法加载图片进行 OCR 识别。"
-        case .failedToLoadPDF: return "无法加载 PDF 进行文字提取。"
+        case .failedToLoadImage: return "Failed to load image for OCR."
+        case .failedToLoadPDF: return "Failed to load PDF for text extraction."
         }
     }
 }
@@ -42,36 +43,68 @@ struct OCRService {
         return try await recognizeText(from: cgImage)
     }
 
-    /// Extracts text from PDF; falls back to Vision OCR per page if a page is scanned (no selectable text).
-    static func extractText(fromPDFURL url: URL, maxPages: Int = 15) async throws -> String {
+    /// Renders a PDFPage cleanly into a 2x CGImage with a white background for reliable Vision OCR.
+    private static func renderPageToCGImage(_ page: PDFPage, scale: CGFloat = 2.0) -> CGImage? {
+        let bounds = page.bounds(for: .mediaBox)
+        let width = max(1, Int((bounds.width * scale).rounded()))
+        let height = max(1, Int((bounds.height * scale).rounded()))
+
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return nil
+        }
+
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        ctx.scaleBy(x: scale, y: scale)
+        ctx.translateBy(x: -bounds.origin.x, y: -bounds.origin.y)
+        page.draw(with: .mediaBox, to: ctx)
+        return ctx.makeImage()
+    }
+
+    /// Extracts text from all pages of a PDF; falls back to Vision OCR per page if a page is scanned.
+    static func extractText(
+        fromPDFURL url: URL,
+        maxPages: Int? = nil,
+        onProgress: (@MainActor @Sendable (Int, Int) -> Void)? = nil
+    ) async throws -> String {
         guard let pdfDoc = PDFDocument(url: url) else {
             throw OCRError.failedToLoadPDF
         }
 
-        let pageCount = min(pdfDoc.pageCount, maxPages)
+        let total = pdfDoc.pageCount
+        let pageCount = maxPages.map { min(total, $0) } ?? total
         var sections: [String] = []
 
         for index in 0..<pageCount {
+            if let onProgress {
+                await onProgress(index + 1, pageCount)
+            }
             guard let page = pdfDoc.page(at: index) else { continue }
             let directText = page.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
             if !directText.isEmpty {
-                sections.append("--- 第 \(index + 1) 页 ---\n\(directText)")
-            } else {
-                // Render scanned page to image and run Vision OCR
-                let bounds = page.bounds(for: .mediaBox)
-                let scale: CGFloat = 2.0
-                let targetSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
-                let thumbnail = page.thumbnail(of: targetSize, for: .mediaBox)
-                if let cgImage = thumbnail.cgImage(forProposedRect: nil, context: nil, hints: nil) {
-                    let ocrText = try await recognizeText(from: cgImage)
-                    sections.append("--- 第 \(index + 1) 页 (OCR) ---\n\(ocrText)")
+                sections.append("--- Page \(index + 1) ---\n\(directText)")
+            } else if let cgImage = renderPageToCGImage(page, scale: 2.0) {
+                let ocrText = try await recognizeText(from: cgImage)
+                if !ocrText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    sections.append("--- Page \(index + 1) (OCR) ---\n\(ocrText)")
+                } else {
+                    sections.append("--- Page \(index + 1) (OCR) ---\n(Empty)")
                 }
             }
         }
 
-        if pdfDoc.pageCount > maxPages {
-            sections.append("\n[提示：共 \(pdfDoc.pageCount) 页，当前仅提取前 \(maxPages) 页]")
+        if pageCount < total {
+            sections.append("\n[Extracted \(pageCount) / \(total) pages]")
         }
         return sections.joined(separator: "\n\n")
     }

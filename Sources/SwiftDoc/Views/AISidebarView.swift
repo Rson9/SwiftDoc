@@ -4,6 +4,7 @@ struct AISidebarView: View {
     @Bindable var store: WorkspaceStore
     @State private var inputText: String = ""
     @State private var hoveredMsgID: UUID?
+    @State private var expandedToolIDs: Set<UUID> = []
 
     var body: some View {
         VStack(spacing: 0) {
@@ -244,7 +245,9 @@ struct AISidebarView: View {
             }
 
         case .tool:
-            VStack(alignment: .leading, spacing: 4) {
+            let isExpanded = expandedToolIDs.contains(msg.id)
+            let isLong = msg.content.count > 260 || msg.content.filter({ $0 == "\n" }).count > 8
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
                     Image(systemName: "terminal")
                         .font(.system(size: 10))
@@ -252,12 +255,48 @@ struct AISidebarView: View {
                     Text(msg.toolName ?? "tool")
                         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                         .foregroundStyle(AppTheme.secondaryText)
+                    Spacer()
+                    Button {
+                        store.insertTextIntoDocx(msg.content)
+                    } label: {
+                        Image(systemName: "doc.badge.plus")
+                            .font(.system(size: 10))
+                            .foregroundStyle(AppTheme.secondaryText)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.t("Insert into DOCX", "写入 DOCX"))
+
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(msg.content, forType: .string)
+                        store.statusMessage = L10n.t("Copied", "已复制")
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 10))
+                            .foregroundStyle(AppTheme.secondaryText)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L10n.t("Copy", "复制"))
                 }
+
                 Text(msg.content)
                     .font(.system(size: 11.5, design: .monospaced))
                     .foregroundStyle(AppTheme.secondaryText)
                     .textSelection(.enabled)
-                    .lineLimit(10)
+                    .lineLimit(isExpanded ? nil : 10)
+
+                if isLong {
+                    Button(isExpanded ? L10n.t("Collapse", "收起") : L10n.t("Show All (\(msg.content.count) chars)", "展开全部（共 \(msg.content.count) 字）")) {
+                        if isExpanded {
+                            expandedToolIDs.remove(msg.id)
+                        } else {
+                            expandedToolIDs.insert(msg.id)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(AppTheme.primaryText)
+                }
             }
             .padding(8)
             .frame(maxWidth: .infinity, alignment: .leading)
